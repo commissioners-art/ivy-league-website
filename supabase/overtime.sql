@@ -11,7 +11,7 @@
 alter table games add column if not exists decided_in text
   check (decided_in in ('REG','OT','SO'));
 
-create or replace view standings as
+create or replace view standings with (security_invoker = true) as
 with results as (
   select home_team_id as team_id, division, home_score as gf, away_score as ga, decided_in from games where status='final'
   union all
@@ -31,7 +31,7 @@ select t.id as team_id, t.name, t.division, t.logo_url,
 from teams t left join results r on r.team_id = t.id
 group by t.id, t.name, t.division, t.logo_url;
 
-create or replace view player_stats as
+create or replace view player_stats with (security_invoker = true) as
 select p.id as player_id, p.first_name, p.last_name, p.jersey_number, p.position,
        t.id as team_id, t.name as team_name, t.division,
        count(*) filter (where e.type='goal' and e.period is distinct from 5 and e.player_id = p.id)                                  as goals,

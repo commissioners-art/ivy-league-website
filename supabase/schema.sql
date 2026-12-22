@@ -14,12 +14,12 @@ create table if not exists staff (
 );
 
 create or replace function is_staff() returns boolean
-language sql security definer stable as $$
+language sql security definer stable set search_path = public as $$
   select exists (select 1 from staff where id = auth.uid());
 $$;
 
 create or replace function is_admin() returns boolean
-language sql security definer stable as $$
+language sql security definer stable set search_path = public as $$
   select exists (select 1 from staff where id = auth.uid() and role = 'admin');
 $$;
 
@@ -98,7 +98,7 @@ create table if not exists registrations (
 );
 
 create or replace function registration_to_roster() returns trigger
-language plpgsql security definer as $$
+language plpgsql security definer set search_path = public as $$
 declare new_player uuid;
 begin
   if new.status = 'approved' and new.team_id is not null and new.player_id is null then
@@ -179,7 +179,7 @@ create table if not exists announcements (
 -- ===============================================================
 -- Derived views: standings and scoring leaders
 -- ===============================================================
-create or replace view standings as
+create or replace view standings with (security_invoker = true) as
 with results as (
   select home_team_id as team_id, division, home_score as gf, away_score as ga from games where status='final'
   union all
@@ -197,7 +197,7 @@ select t.id as team_id, t.name, t.division, t.logo_url,
 from teams t left join results r on r.team_id = t.id
 group by t.id, t.name, t.division, t.logo_url;
 
-create or replace view player_stats as
+create or replace view player_stats with (security_invoker = true) as
 select p.id as player_id, p.first_name, p.last_name, p.jersey_number, p.position,
        t.id as team_id, t.name as team_name, t.division,
        count(*) filter (where e.type='goal' and e.player_id = p.id)                                  as goals,
@@ -258,15 +258,22 @@ begin
   end loop;
 end $$;
 
--- Registrations: public may submit, staff may read and manage
+-- Registrations: public may submit a fresh, unpaid one; only admins
+-- may read and manage them (they hold contact and payment details).
+-- stripe.sql tightens "public submit" further once it's run.
 drop policy if exists "public submit" on registrations;
-create policy "public submit" on registrations for insert with check (true);
+create policy "public submit" on registrations for insert with check (
+  payment_status = 'unpaid' and status = 'new' and player_id is null
+);
 drop policy if exists "staff read regs" on registrations;
-create policy "staff read regs" on registrations for select using (is_staff());
+drop policy if exists "admin read regs" on registrations;
+create policy "admin read regs" on registrations for select using (is_admin());
 drop policy if exists "staff manage regs" on registrations;
-create policy "staff manage regs" on registrations for update using (is_staff()) with check (is_staff());
+drop policy if exists "admin manage regs" on registrations;
+create policy "admin manage regs" on registrations for update using (is_admin()) with check (is_admin());
 drop policy if exists "admin delete regs" on registrations;
 create policy "admin delete regs" on registrations for delete using (is_admin());
+revoke execute on function registration_to_roster() from public, anon, authenticated;
 
 -- ---------- suspensions -------------------------------------------
 -- Defined in supabase/suspensions.sql (run that file after this one).

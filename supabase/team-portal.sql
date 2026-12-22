@@ -199,6 +199,10 @@ declare r json;
 begin
   if p_team_id not in (select my_team_ids()) then raise exception 'You can only add APs to your own team.'; end if;
   r := ap_checkin(p_first, p_last, p_team_id, p_number, p_position);
+  -- Only attach contact details to an AP this call just created. If the
+  -- name matched someone already on the team, adding an email and phone
+  -- here would let the person typing them sign in as that teammate.
+  if (r->>'existed')::boolean then return r; end if;
   if nullif(btrim(coalesce(p_phone, '')), '') is not null or nullif(btrim(coalesce(p_email, '')), '') is not null then
     -- never overwrite someone's existing details
     insert into player_contacts (player_id, email, phone)
