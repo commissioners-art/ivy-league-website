@@ -87,7 +87,7 @@ const NAV = [
   ]],
   ['Money', [['pay', 'Payments', () => payView()]]],
   ['Website', [
-    ['pages', 'Pages', () => pagesView()],
+    ['pages', 'Pages', arg => arg ? layoutBuilder(arg) : pagesView()],
     ['morepages', 'More pages', arg => morePagesView(arg)],
     ['photos', 'Photos', () => photosView()],
     ['news', 'News', () => newsView()]
@@ -1014,7 +1014,12 @@ async function teamsView() {
 
 /* ================= 5. Pages (the GoDaddy-style editor) ========= */
 async function pagesView() {
-  const { data: rows } = await sb.from('site_content').select('*').order('sort');
+  const [{ data: rows }, layouts] = await Promise.all([
+    sb.from('site_content').select('*').order('sort'),
+    sb.from('page_layouts').select('page, published, updated_at')
+  ]);
+  const SP = window.IvySections.SITE_PAGES;
+  const layoutOf = k => (layouts.data || []).find(l => l.page === k);
   const PAGES = [
     ['index.html', 'Home'], ['schedule.html', 'Schedule'], ['standings.html', 'Standings'],
     ['teams.html', 'Teams'], ['register.html', 'Register'], ['live.html', 'Live scores']
@@ -1024,6 +1029,23 @@ async function pagesView() {
     <h2 class="display text-2xl mb-1">Pages</h2>
     <p class="text-sm text-gray-600 mb-5 max-w-3xl">Every editable piece of text, imagery, and colour on the public site.
       The preview on the right updates as you type — nothing is public until you click "Save changes".</p>
+
+    <div class="panel p-5 mb-6">
+      <div class="rule mb-2">Page layouts</div>
+      <p class="text-sm text-gray-600 mb-4 max-w-3xl">Rebuild a page section by section: move its parts around, pick a layout made for each one,
+        add headlines, text, photos and a footer, and choose colours that match the site. The form, payments, scores and tables keep working in any layout.
+        A page keeps its built-in design until you put a layout live.</p>
+      ${layouts.error ? `<p class="text-sm" style="color:#E7C888">One-time setup: run <code>supabase/page-layouts.sql</code> in the Supabase SQL editor to turn this on.</p>` : `
+      <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-2">
+        ${Object.entries(SP).map(([k, pg]) => { const l = layoutOf(k); return `
+          <div class="pb-page-row">
+            <div class="flex-1 min-w-0"><p class="font-semibold text-sm">${esc(pg.label)}</p><p class="text-xs text-gray-500 truncate">${esc(pg.purpose)}</p></div>
+            <span class="chip ${l ? (l.published ? 'chip-ivy' : 'chip-brass') : 'chip-grey'}">${l ? (l.published ? 'Custom, live' : 'Custom, draft') : 'Built-in'}</span>
+            <button class="btn btn-quiet !py-1.5 !px-3 !text-xs" data-layout-page="${k}">Edit layout</button>
+          </div>`; }).join('')}
+      </div>
+      <p class="text-xs text-gray-500 mt-3">Home and Teams join this list once the redesign is in.</p>`}
+    </div>
 
     <div class="grid lg:grid-cols-[1fr,1.1fr] gap-6 items-start">
       <div>
@@ -1089,6 +1111,10 @@ async function pagesView() {
   document.getElementById('view').addEventListener('input', () => {
     clearTimeout(previewDebounce);
     previewDebounce = setTimeout(syncPreview, 500);
+  });
+
+  document.getElementById('view').addEventListener('click', e => {
+    const b = e.target.closest('[data-layout-page]'); if (b) go('pages', b.dataset.layoutPage);
   });
 
   document.getElementById('save-content').onclick = async () => {
@@ -1410,19 +1436,56 @@ async function pageBuilder(id) {
   const { data: p, error } = await sb.from('custom_pages').select('*').eq('id', id).maybeSingle();
   if (error || !p) { toast('Could not open that page.', false); return go('morepages'); }
 
-  const page = {
-    title: p.title, slug: p.slug, published: p.published,
-    sections: Array.isArray(p.sections) && p.sections.length ? structuredClone(p.sections) : IS.fromLegacy(p)
-  };
+  return sectionBuilder({
+    kind: 'custom', title: p.title, published: p.published,
+    sections: Array.isArray(p.sections) && p.sections.length ? structuredClone(p.sections) : IS.fromLegacy(p),
+    link: `page.html?slug=${p.slug}`,
+    previewSrc: `page.html?slug=${encodeURIComponent(p.slug)}&preview=1`,
+    show: (win, pg) => win.ivyShowPage?.({ title: pg.title, sections: pg.sections }),
+    back: () => go('morepages'),
+    save: pg => sb.from('custom_pages').update({
+      title: pg.title.trim(), published: pg.published, sections: pg.sections, updated_at: new Date().toISOString()
+    }).eq('id', id)
+  });
+}
+
+/* A site page's own layout (Schedule, Register…): see assets/js/layouts.js. */
+async function layoutBuilder(pageKey) {
+  const IS = window.IvySections;
+  const def = IS.SITE_PAGES[pageKey];
+  if (!def) return go('pages');
+  const { data: row, error } = await sb.from('page_layouts').select('*').eq('page', pageKey).maybeSingle();
+  if (error) { toast('Run supabase/page-layouts.sql in Supabase first.', false); return go('pages'); }
+  return sectionBuilder({
+    kind: 'site', pageKey, title: def.label, published: row ? row.published : false, saved: !!row,
+    sections: Array.isArray(row?.sections) && row.sections.length ? structuredClone(row.sections) : def.starter(),
+    link: def.file,
+    previewSrc: `${def.file}?layout-preview=1`,
+    show: (win, pg) => win.ivyShowLayout?.(pg.sections),
+    back: () => go('pages'),
+    save: pg => sb.from('page_layouts').upsert({ page: pageKey, sections: pg.sections, published: pg.published, updated_at: new Date().toISOString() }),
+    reset: () => sb.from('page_layouts').delete().eq('page', pageKey)
+  });
+}
+
+/* The section editor shared by More pages and site page layouts. */
+function sectionBuilder(cfg) {
+  const IS = window.IvySections;
+  const page = { title: cfg.title, published: cfg.published, sections: cfg.sections };
+  const isSite = cfg.kind === 'site';
   let open = page.sections[0]?.id || null;   // section being edited
   let adding = null;                          // 'headline' | 'subsection' | 'footer' while picking a design
   let dirty = false, device = 'desktop';
 
   mount(`
     <div class="flex flex-wrap items-center gap-3 mb-4">
-      <button id="pb-back" class="btn btn-quiet !py-1.5 !px-3 !text-xs">← All pages</button>
-      <input id="pb-title" class="field !text-lg font-semibold flex-1 min-w-[12rem]" value="${esc(page.title)}" aria-label="Page title">
-      <label class="text-sm flex items-center gap-2"><input type="checkbox" id="pb-pub" ${page.published ? 'checked' : ''}> Published</label>
+      <button id="pb-back" class="btn btn-quiet !py-1.5 !px-3 !text-xs">← ${isSite ? 'Pages' : 'All pages'}</button>
+      ${isSite
+        ? `<div class="flex-1 min-w-[12rem]"><p class="display text-xl">${esc(page.title)} page layout</p>
+             <p class="text-xs text-gray-500">${esc(IS.SITE_PAGES[cfg.pageKey].purpose)} Its working parts keep working in any layout.</p></div>
+           ${cfg.saved ? '<button id="pb-reset" class="text-xs text-red-700 hover:underline">Go back to the built-in page</button>' : ''}`
+        : `<input id="pb-title" class="field !text-lg font-semibold flex-1 min-w-[12rem]" value="${esc(page.title)}" aria-label="Page title">`}
+      <label class="text-sm flex items-center gap-2"><input type="checkbox" id="pb-pub" ${page.published ? 'checked' : ''}> ${isSite ? 'Live on the site' : 'Published'}</label>
       <span id="pb-dirty" class="text-xs text-gray-500"></span>
       <button id="pb-save" class="btn btn-primary !py-2">Save page</button>
     </div>
@@ -1430,13 +1493,13 @@ async function pageBuilder(id) {
       <div id="pb-side"></div>
       <div class="pb-preview">
         <div class="flex items-center justify-between mb-2">
-          <div class="rule !mb-0 flex-1">Preview <a href="page.html?slug=${esc(page.slug)}" target="_blank" rel="noopener" class="text-xs underline ml-2">page.html?slug=${esc(page.slug)}</a></div>
+          <div class="rule !mb-0 flex-1">Preview <a href="${esc(cfg.link)}" target="_blank" rel="noopener" class="text-xs underline ml-2">${esc(cfg.link)}</a></div>
           <div class="pb-seg" id="pb-device">
             <button data-device="desktop" class="on">Desktop</button><button data-device="phone">Phone</button>
           </div>
         </div>
-        <div class="pb-frame-wrap"><iframe id="pb-frame" src="page.html?slug=${encodeURIComponent(page.slug)}&preview=1" title="Page preview"></iframe></div>
-        <p class="text-xs text-gray-500 mt-2">Click a section in the preview to edit it. Nothing is public until you save with Published ticked.</p>
+        <div class="pb-frame-wrap"><iframe id="pb-frame" src="${esc(cfg.previewSrc)}" title="Page preview"></iframe></div>
+        <p class="text-xs text-gray-500 mt-2">Click a section in the preview to edit it. Nothing is public until you save with ${isSite ? 'Live on the site' : 'Published'} ticked.${isSite ? ' The form and buttons don’t work in the preview.' : ''}</p>
       </div>
     </div>`);
 
@@ -1451,7 +1514,7 @@ async function pageBuilder(id) {
     clearTimeout(previewTimer);
     const run = () => {
       try {
-        frame.contentWindow.ivyShowPage?.({ title: page.title, sections: page.sections });
+        cfg.show(frame.contentWindow, page);
         hookPreview();
       } catch (e) { /* frame still loading */ }
     };
@@ -1463,6 +1526,8 @@ async function pageBuilder(id) {
   function hookPreview() {
     const doc = frame.contentDocument; if (!doc || doc.pbHooked) return;
     doc.pbHooked = true;
+    // the preview is for looking: no form posts (registrations, payments) from here
+    doc.addEventListener('submit', e => { e.preventDefault(); e.stopPropagation(); }, true);
     doc.addEventListener('click', e => {
       const sec = e.target.closest('[data-section]');
       if (e.target.closest('a')) { e.preventDefault(); e.stopPropagation(); }   // stay on the preview
@@ -1480,7 +1545,8 @@ async function pageBuilder(id) {
   });
 
   /* ---- the section list ---- */
-  const TYPE_LABEL = Object.fromEntries(IS.TYPES.map(([k, l]) => [k, l]));
+  const TYPE_LABEL = { ...Object.fromEntries(IS.TYPES.map(([k, l]) => [k, l])), block: 'Page part' };
+  const partsLeft = () => isSite ? Object.keys(IS.SITE_PAGES[cfg.pageKey].parts).filter(id => !page.sections.some(s => s.template === 'b-' + id)) : [];
 
   function slotField(sec, f, path, value) {
     const id = `pb-${sec.id}-${path.replace(/\W/g, '_')}`;
@@ -1506,12 +1572,13 @@ async function pageBuilder(id) {
     const itemsList = sec.slots.items || [];
     return `
       <div class="pb-body">
+        ${t.type === 'block' ? `<p class="text-xs text-gray-500 mt-3">${esc(t.blurb)}${t.required ? ' This part is needed on this page, so it can be moved and restyled but not removed.' : ''}</p>` : `
         <p class="pb-h">Design</p>
         <div class="pb-designs">
           ${IS.templatesOf(t.type).map(([tid, tt]) => `
             <button type="button" class="pb-design ${tid === sec.template ? 'on' : ''}" data-template="${tid}" title="${esc(tt.blurb)}">
               ${pbWire(tid)}<span>${esc(tt.name)}</span></button>`).join('')}
-        </div>
+        </div>`}
 
         ${t.layouts.length > 1 ? `<p class="pb-h">Layout</p>
         <div class="pb-seg">${t.layouts.map(([lid, l]) => `<button type="button" data-layout="${lid}" class="${lid === sec.layout ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>` : ''}
@@ -1530,7 +1597,7 @@ async function pageBuilder(id) {
             <span>${esc(IS.ACCENTS[k].label)}</span></button>`).join('')}
         </div>
 
-        <p class="pb-h">Words and photos</p>
+        <p class="pb-h">${t.type === 'block' ? 'Heading' : 'Words and photos'}</p>
         <div class="grid gap-3">
           ${t.slots.map(f => f.kind === 'items' ? `
             <div>
@@ -1556,6 +1623,18 @@ async function pageBuilder(id) {
   }
 
   function addPicker(type) {
+    if (type === 'block') return `
+      <div class="panel p-4 pb-adding">
+        <div class="flex items-center justify-between mb-3">
+          <p class="font-semibold text-sm">Put back a part of this page</p>
+          <button type="button" class="text-xs underline" data-cancel-add>Cancel</button>
+        </div>
+        <div class="grid gap-2">
+          ${partsLeft().map(id => { const tt = IS.TEMPLATES['b-' + id]; return `
+            <button type="button" class="pb-design !flex-row items-center gap-3" data-add-template="b-${id}">
+              <span class="flex-1"><span class="block">${esc(tt.name)}</span><small>${esc(tt.blurb)}</small></span></button>`; }).join('')}
+        </div>
+      </div>`;
     return `
       <div class="panel p-4 pb-adding">
         <div class="flex items-center justify-between mb-3">
@@ -1588,8 +1667,8 @@ async function pageBuilder(id) {
               <span class="flex gap-1 shrink-0">
                 <button type="button" class="pb-icon" data-move="${i}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
                 <button type="button" class="pb-icon" data-move="${i}:1" ${i === page.sections.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
-                <button type="button" class="pb-icon" data-dup="${i}" aria-label="Duplicate" title="Duplicate">⧉</button>
-                <button type="button" class="pb-icon" data-del="${i}" aria-label="Delete section" title="Delete">✕</button>
+                <button type="button" class="pb-icon" data-dup="${i}" aria-label="Duplicate" title="Duplicate" ${t.type === 'block' ? 'disabled' : ''}>⧉</button>
+                <button type="button" class="pb-icon" data-del="${i}" aria-label="Delete section" title="${t.required ? 'Needed on this page' : 'Delete'}" ${t.required ? 'disabled' : ''}>✕</button>
               </span>
             </div>
             ${sec.id === open && IS.TEMPLATES[sec.template] ? sectionEditor(sec) : ''}
@@ -1601,6 +1680,7 @@ async function pageBuilder(id) {
         <button type="button" class="btn btn-quiet !py-2 !px-3 !text-xs" data-add="headline">+ Headline</button>
         <button type="button" class="btn btn-quiet !py-2 !px-3 !text-xs" data-add="subsection">+ Subsection</button>
         <button type="button" class="btn btn-quiet !py-2 !px-3 !text-xs" data-add="footer" ${hasFooter ? 'disabled title="This page already has a footer"' : ''}>+ Footer</button>
+        ${partsLeft().length ? '<button type="button" class="btn btn-quiet !py-2 !px-3 !text-xs" data-add="block">+ Page part</button>' : ''}
       </div>`}
       <p class="text-xs text-gray-500 mt-3">Without a footer section, the page uses the site’s normal footer.</p>`;
   }
@@ -1636,6 +1716,7 @@ async function pageBuilder(id) {
       const copy = structuredClone(page.sections[+d.dup]);
       copy.id = Math.random().toString(36).slice(2, 10);
       if (copy.type === 'footer') return toast('A page can only have one footer.', false);
+      if (copy.type === 'block') return;
       page.sections.splice(+d.dup + 1, 0, copy); open = copy.id; return changed();
     }
     if (d.del) {
@@ -1645,7 +1726,7 @@ async function pageBuilder(id) {
     if (d.add) { adding = d.add; drawSide(); return; }
     if ('cancelAdd' in d) { adding = null; drawSide(); return; }
     if (d.addTemplate) {
-      const sample = { headline: { title: page.title }, subsection: { title: 'New section' }, footer: {} }[adding];
+      const sample = { headline: { title: page.title }, subsection: { title: 'New section' }, footer: {}, block: {} }[adding];
       const sec2 = IS.make(d.addTemplate, sample);
       // headlines go after the existing headlines, footers last, subsections just above the footer
       const lastHead = page.sections.reduce((m, s, i) => s.type === 'headline' ? i : m, -1);
@@ -1685,26 +1766,38 @@ async function pageBuilder(id) {
   }
 
   /* ---- top bar ---- */
-  document.getElementById('pb-title').addEventListener('input', e => { page.title = e.target.value; markDirty(); });
+  document.getElementById('pb-title')?.addEventListener('input', e => { page.title = e.target.value; markDirty(); });
+  async function resetLayout() {
+    if (!confirm(`Remove this layout and show the built-in ${page.title} page again?`)) return;
+    const { error: err } = await cfg.reset();
+    if (err) return toast('Could not reset the page.', false);
+    dirty = false; window.onbeforeunload = null;
+    toast(`${page.title} is back to the built-in page.`);
+    cfg.back();
+  }
+  document.getElementById('pb-reset')?.addEventListener('click', resetLayout);
   document.getElementById('pb-pub').addEventListener('change', e => { page.published = e.target.checked; markDirty(); });
   document.getElementById('pb-back').onclick = () => {
     if (dirty && !confirm('You have unsaved changes. Leave without saving?')) return;
-    window.onbeforeunload = null; go('morepages');
+    window.onbeforeunload = null; cfg.back();
   };
   window.onbeforeunload = () => dirty ? true : undefined;
-  window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#/morepages/')) window.onbeforeunload = null; }, { once: true });
+  window.addEventListener('hashchange', () => { window.onbeforeunload = null; }, { once: true });
 
   document.getElementById('pb-save').onclick = async () => {
     if (!page.title.trim()) return toast('Give the page a title.', false);
     const btn = document.getElementById('pb-save');
     btn.disabled = true;
-    const { error: err } = await sb.from('custom_pages').update({
-      title: page.title.trim(), published: page.published, sections: page.sections, updated_at: new Date().toISOString()
-    }).eq('id', id);
+    const { error: err } = await cfg.save(page);
     btn.disabled = false;
-    if (err) return toast(/sections/.test(err.message) ? 'Run supabase/page-sections.sql in Supabase first.' : 'Could not save.', false);
+    if (err) return toast(isSite ? 'Could not save. Has supabase/page-layouts.sql been run?' : /sections/.test(err.message) ? 'Run supabase/page-sections.sql in Supabase first.' : 'Could not save.', false);
+    if (isSite && !cfg.saved) {
+      cfg.saved = true;
+      document.getElementById('pb-pub').closest('label').insertAdjacentHTML('beforebegin', '<button id="pb-reset" class="text-xs text-red-700 hover:underline">Go back to the built-in page</button>');
+      document.getElementById('pb-reset').addEventListener('click', resetLayout);
+    }
     dirty = false; document.getElementById('pb-dirty').textContent = page.published ? 'Saved and live' : 'Saved as draft';
-    toast(page.published ? 'Page saved. It’s live.' : 'Saved. Tick Published when it’s ready.');
+    toast(page.published ? 'Page saved. It’s live.' : `Saved. Tick ${isSite ? 'Live on the site' : 'Published'} when it’s ready.`);
   };
 
   drawSide();

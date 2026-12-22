@@ -9,10 +9,14 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="assets/css/ivy.css?v=2026122202">
+<link rel="stylesheet" href="assets/css/sections.css?v=2026122203">
+<link rel="stylesheet" href="assets/css/page-parts.css?v=2026122203">
 <script src="assets/js/preload.js?v=2026122202"></script>
 </head>
 <body>
 <header id="site-header"></header>
+
+<main id="page-main">
 
 <section class="crest-field text-white py-12">
   <div class="shell">
@@ -22,10 +26,11 @@
 </section>
 
 <section class="shell py-12 grid gap-12">
-  <div id="tables"></div>
+  <div id="tables" data-block="standings"></div>
 
   <div>
     <div class="rule mb-6">Scoring leaders</div>
+    <div data-block="leaders">
     <div class="flex gap-2 mb-4" id="leader-tabs"></div>
     <div class="panel overflow-x-auto">
       <table class="grid-table">
@@ -36,14 +41,19 @@
         <tbody id="leaders"></tbody>
       </table>
     </div>
+    </div>
   </div>
 </section>
+
+</main>
 
 <footer id="site-footer"></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/js/config.js?v=2026122202"></script>
+<script src="assets/js/sections.js?v=2026122203"></script>
 <script src="assets/js/app.js?v=2026122202"></script>
+<script src="assets/js/layouts.js?v=2026122203"></script>
 <script src="assets/js/conrad.js?v=2026122202"></script>
 <script>
 document.addEventListener('ivy:ready', async () => {
