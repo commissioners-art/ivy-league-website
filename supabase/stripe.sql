@@ -69,7 +69,7 @@ create policy "public submit" on registrations for insert with check (
 -- later, the payment update puts them on the roster automatically.
 -- Players already on a roster are never removed by this.
 create or replace function registration_to_roster() returns trigger
-language plpgsql security definer as $$
+language plpgsql security definer set search_path = public as $$
 declare new_player uuid;
 begin
   if new.status = 'approved' and new.team_id is not null and new.player_id is null
@@ -85,3 +85,4 @@ begin
   end if;
   return new;
 end $$;
+revoke execute on function registration_to_roster() from public, anon, authenticated;
