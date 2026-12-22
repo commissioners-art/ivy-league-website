@@ -151,3 +151,31 @@ html.hud .text-red-800 { color: #FF8A78; }
 html.hud textarea.field, html.hud input[type="date"].field, html.hud input[type="datetime-local"].field, html.hud input[type="time"].field { color-scheme: dark; }
 html.hud .field.\!text-black { color: #fff !important; }
 html.hud .text-\[var\(--ivy-sprig\)\] { color: rgba(236,238,240,.3); }
+
+/* ===============================================================
+   Clean redesign (Dec 2026): the league's own voice from its
+   Instagram, kept quiet. Heavy condensed capitals for headings,
+   charcoal everywhere, one deep green used sparingly.
+=============================================================== */
+html.hud { --deep-green: #2E7D50; --vs-green: #1F5C3B; }
+
+/* Page and section headings: condensed capitals */
+html.hud h1.display,
+html.hud h2.display,
+html.hud .cap {
+  font-stretch: 62%; font-weight: 800; text-transform: uppercase;
+  letter-spacing: .005em; line-height: .9;
+}
+html.hud .crest-field h1.display { font-size: clamp(3rem, 8vw, 5.6rem); }
+
+/* Section markers become plain condensed headings, no tick or line */
+html.hud .rule {
+  font-stretch: 62%; font-weight: 800; text-transform: uppercase;
+  font-size: clamp(1.6rem, 2.6vw, 2.1rem); line-height: 1; letter-spacing: .005em;
+  color: #F6F7F8;
+}
+html.hud .rule::before, html.hud .rule::after { display: none; }
+
+/* Header: active page underlined in deep green */
+html.hud #site-header nav a.bg-white\/15 { box-shadow: inset 0 -2px 0 var(--deep-green); }
+html.hud .underline { text-decoration-color: var(--deep-green); }
