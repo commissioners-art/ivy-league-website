@@ -10,8 +10,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="assets/css/ivy.css?v=2026111501">
-<script src="assets/js/preload.js?v=2026111501"></script>
+<link rel="stylesheet" href="assets/css/ivy.css?v=2026122201">
+<script src="assets/js/preload.js?v=2026122201"></script>
 </head>
 <body>
 <header id="site-header"></header>
@@ -43,7 +43,7 @@
 <!-- ── This week ───────────────────────────────────────────────── -->
 <section class="shell py-16">
   <div class="rule mb-6">This week on the ice</div>
-  <div id="week-games" class="grid gap-3"></div>
+  <div id="week-games" class="game-list panel overflow-hidden"></div>
   <a href="schedule.html" class="btn btn-quiet mt-6">Full season schedule</a>
 </section>
 
@@ -64,9 +64,9 @@
       Whether you last played junior or last played in 2009, there is a division here that fits.
     </p>
     <div class="grid grid-cols-3 gap-6 mt-8 pt-8 border-t" style="border-color:var(--line)">
-      <div><p class="display text-4xl" style="color:var(--ivy)" id="stat-teams">—</p><p class="text-sm text-gray-600 mt-1">Teams</p></div>
-      <div><p class="display text-4xl" style="color:var(--ivy)" id="stat-players">—</p><p class="text-sm text-gray-600 mt-1">Players</p></div>
-      <div><p class="display text-4xl" style="color:var(--ivy)" id="stat-games">—</p><p class="text-sm text-gray-600 mt-1">Games played</p></div>
+      <div><p class="display text-4xl" id="stat-teams">—</p><p class="text-sm text-gray-600 mt-1">Teams</p></div>
+      <div><p class="display text-4xl" id="stat-players">—</p><p class="text-sm text-gray-600 mt-1">Players</p></div>
+      <div><p class="display text-4xl" id="stat-games">—</p><p class="text-sm text-gray-600 mt-1">Games played</p></div>
     </div>
   </div>
 </section>
@@ -86,10 +86,10 @@
 <footer id="site-footer"></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/js/config.js?v=2026111501"></script>
-<script src="assets/js/app.js?v=2026111501"></script>
-<script src="assets/js/league.js?v=2026111501"></script>
-<script src="assets/js/conrad.js?v=2026111501"></script>
+<script src="assets/js/config.js?v=2026122201"></script>
+<script src="assets/js/app.js?v=2026122201"></script>
+<script src="assets/js/league.js?v=2026122201"></script>
+<script src="assets/js/conrad.js?v=2026122201"></script>
 <script>
 document.addEventListener('ivy:ready', async () => {
   const { fmtDate, fmtTime, esc, ordinal } = window.Ivy;
@@ -114,9 +114,9 @@ document.addEventListener('ivy:ready', async () => {
         ${isLive ? `Live · ${IvyGameTime.label(game, ordinal)}` : `Next up · ${fmtDate(game.starts_at)}`}
       </p>
       <div class="flex items-center justify-between gap-4">
-        <div class="flex-1"><p class="display text-xl">${esc(game.away?.name ?? 'TBD')}</p></div>
-        <p class="scoreline text-4xl">${isLive || game.status === 'final' ? `${game.away_score}–${game.home_score}` : fmtTime(game.starts_at)}</p>
-        <div class="flex-1 text-right"><p class="display text-xl">${esc(game.home?.name ?? 'TBD')}</p></div>
+        <div class="flex-1 min-w-0"><p class="display text-base sm:text-xl">${esc(game.away?.name ?? 'TBD')}</p></div>
+        <p class="scoreline text-2xl sm:text-4xl whitespace-nowrap">${isLive || game.status === 'final' ? `${game.away_score}–${game.home_score}` : fmtTime(game.starts_at)}</p>
+        <div class="flex-1 min-w-0 text-right"><p class="display text-base sm:text-xl">${esc(game.home?.name ?? 'TBD')}</p></div>
       </div>
       <p class="text-xs text-white/55 mt-5 pt-4 border-t border-white/15">${esc(game.division ?? '')} · ${esc(game.venue ?? '')}</p>
       <a href="live.html" class="btn btn-ghost w-full mt-4 !py-2 !text-xs">${isLive ? 'Follow live scoring' : 'Live scoreboard'}</a>`;
@@ -128,15 +128,13 @@ document.addEventListener('ivy:ready', async () => {
       .lte('starts_at', new Date(Date.now() + 7 * 864e5).toISOString())
       .order('starts_at').limit(6);
     const el = document.getElementById('week-games');
-    if (!data?.length) { el.innerHTML = '<p class="text-sm text-gray-500">Nothing scheduled in the next seven days.</p>'; return; }
+    if (!data?.length) { el.innerHTML = '<p class="text-sm text-gray-500 p-5">Nothing scheduled in the next seven days.</p>'; return; }
     el.innerHTML = data.map(g => `
-      <a href="live.html#${g.id}" class="panel px-5 py-4 grid grid-cols-[auto,1fr,auto] items-center gap-5 hover:bg-[var(--ice)] transition">
-        <div class="text-sm w-32">
-          <p class="font-bold">${fmtDate(g.starts_at)}</p>
-          <p class="text-gray-500">${fmtTime(g.starts_at)}</p>
-        </div>
-        <p class="display text-lg">${esc(g.away?.name ?? 'TBD')} <span class="text-[var(--ivy-sprig)] font-normal">at</span> ${esc(g.home?.name ?? 'TBD')}</p>
-        <p class="text-xs text-gray-500 text-right">${esc(g.division ?? '')}<br>${esc(g.venue ?? '')}</p>
+      <a href="live.html#${g.id}" class="game-row">
+        <p class="text-sm"><span class="font-bold">${fmtDate(g.starts_at)}</span>
+          <span class="text-gray-500 sm:block">${fmtTime(g.starts_at)}</span></p>
+        <p class="display text-lg leading-tight">${esc(g.away?.name ?? 'TBD')} <span class="text-gray-500 font-normal">at</span> ${esc(g.home?.name ?? 'TBD')}</p>
+        <p class="game-meta text-xs text-gray-500 text-right">${g.division ? `${esc(g.division)} division · ` : ''}${esc(g.venue ?? '')}</p>
       </a>`).join('');
   }
 

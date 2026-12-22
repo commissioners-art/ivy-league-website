@@ -33,7 +33,13 @@ html.hud ::selection { background: rgba(111,207,154,.3); color: #fff; }
 
 /* ---- Type ---------------------------------------------------- */
 html.hud .display { color: #F6F7F8; }
-html.hud .rule { color: var(--accent); }
+/* Section markers: quiet text with a short brass tick, so green
+   is left for things you can click or that are live. */
+html.hud .rule { color: var(--hud-soft); letter-spacing: .02em; }
+html.hud .rule::before {
+  content: ''; width: 14px; height: 2px; border-radius: 2px;
+  background: var(--brass); flex: none; margin-right: -.2rem;
+}
 html.hud .rule::after { background: linear-gradient(90deg, var(--line), transparent); }
 
 /* ---- Hero / header / footer fields --------------------------- */
@@ -85,12 +91,21 @@ html.hud input[type="checkbox"] { accent-color: var(--accent); }
 /* ---- Tables -------------------------------------------------- */
 html.hud .grid-table thead th {
   background: transparent; color: var(--hud-muted);
-  font-weight: 600; letter-spacing: .04em; text-transform: uppercase; font-size: .7rem;
+  font-weight: 600; letter-spacing: .01em; font-size: .76rem;
   border-bottom: 1px solid rgba(236,238,240,.14);
 }
 html.hud .grid-table tbody td { border-bottom-color: var(--line); }
 html.hud .grid-table tbody tr:nth-child(even) { background: transparent; }
 html.hud .grid-table tbody tr:hover { background: var(--ice); }
+
+/* ---- Game lists / team headers ------------------------------ */
+html.hud .game-list { background: var(--hud-panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+html.hud .game-row:hover { background: #23272B; }
+html.hud .team-head {
+  background: #23272B; color: #fff;
+  box-shadow: inset 4px 0 0 var(--team, var(--accent));
+  border-bottom: 1px solid var(--line);
+}
 
 /* ---- Live: the one place Conrad's glow shows ----------------- */
 html.hud .scoreline { color: #fff; }
@@ -135,3 +150,4 @@ html.hud .chip-grey  { background: rgba(236,238,240,.08); color: var(--hud-soft)
 html.hud .text-red-800 { color: #FF8A78; }
 html.hud textarea.field, html.hud input[type="date"].field, html.hud input[type="datetime-local"].field, html.hud input[type="time"].field { color-scheme: dark; }
 html.hud .field.\!text-black { color: #fff !important; }
+html.hud .text-\[var\(--ivy-sprig\)\] { color: rgba(236,238,240,.3); }

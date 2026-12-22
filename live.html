@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="assets/css/ivy.css?v=2026111501">
-<script src="assets/js/preload.js?v=2026111501"></script>
+<link rel="stylesheet" href="assets/css/ivy.css?v=2026122201">
+<script src="assets/js/preload.js?v=2026122201"></script>
 </head>
 <body>
 <header id="site-header"></header>
@@ -24,7 +24,7 @@
 <section class="shell py-12 grid gap-10">
   <div id="live-wrap"></div>
   <div>
-    <div class="rule mb-4">Today's results</div>
+    <div class="rule mb-4">Rest of today</div>
     <div id="today" class="grid gap-2"></div>
   </div>
 </section>
@@ -32,10 +32,10 @@
 <footer id="site-footer"></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/js/config.js?v=2026111501"></script>
-<script src="assets/js/app.js?v=2026111501"></script>
-<script src="assets/js/league.js?v=2026111501"></script>
-<script src="assets/js/conrad.js?v=2026111501"></script>
+<script src="assets/js/config.js?v=2026122201"></script>
+<script src="assets/js/app.js?v=2026122201"></script>
+<script src="assets/js/league.js?v=2026122201"></script>
+<script src="assets/js/conrad.js?v=2026122201"></script>
 <script>
 document.addEventListener('ivy:ready', async () => {
   const { fmtTime, ordinal, esc } = window.Ivy;
@@ -89,6 +89,21 @@ document.addEventListener('ivy:ready', async () => {
       </article>`;
   }
 
+  /* Games that aren't in progress: one compact row each. */
+  function row(g) {
+    const done = g.status === 'final';
+    return `
+      <a id="${g.id}" href="#${g.id}" class="game-row scroll-mt-24 !grid-cols-1 sm:!grid-cols-[7.5rem,1fr,auto]">
+        <p class="text-sm ${done ? 'font-bold' : 'text-gray-500'}">${done ? IvyGameTime.finalLabel(g) : fmtTime(g.starts_at)}</p>
+        <p class="display text-lg leading-tight flex flex-wrap items-baseline gap-x-3">
+          <span>${esc(g.away?.name ?? 'TBD')}</span>
+          ${done ? `<span class="scoreline text-xl tnum">${g.away_score}–${g.home_score}</span>` : '<span class="text-gray-500 font-normal">at</span>'}
+          <span>${esc(g.home?.name ?? 'TBD')}</span>
+        </p>
+        <p class="game-meta text-xs text-gray-500 sm:text-right">${g.division ? `${esc(g.division)} division · ` : ''}${esc(g.venue ?? '')}</p>
+      </a>`;
+  }
+
   function render() {
     const liveGames = games.filter(g => g.status === 'live');
     const rest = games.filter(g => g.status !== 'live');
@@ -100,7 +115,7 @@ document.addEventListener('ivy:ready', async () => {
              <a href="schedule.html" class="underline" style="color:var(--ivy)">See what's coming up</a>.</p>
          </div>`;
     document.getElementById('today').innerHTML = rest.length
-      ? rest.map(card).join('')
+      ? `<div class="game-list panel overflow-hidden">${rest.map(row).join('')}</div>`
       : '<p class="text-sm text-gray-500">Nothing else on today\'s slate.</p>';
     if (location.hash) document.querySelector(location.hash)?.scrollIntoView({ behavior: 'smooth' });
   }
