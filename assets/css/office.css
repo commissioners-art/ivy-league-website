@@ -115,3 +115,4 @@ button.stat:hover { border-color: var(--ivy); }
 .pb-starter { position: relative; display: flex; flex-direction: column; gap: .15rem; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
 .pb-starter input { position: absolute; opacity: 0; pointer-events: none; }
 .pb-starter:has(input:checked) { border-color: var(--accent, var(--ivy)); box-shadow: inset 0 0 0 1px var(--accent, var(--ivy)); }
+.pb-page-row { display: flex; align-items: center; gap: .75rem; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 6px; }

@@ -1,0 +1,37 @@
+/* ===============================================================
+   Page parts: the working pieces of the site's own pages (schedule,
+   standings, registration form…) when a page uses a layout built in
+   the league office. See assets/js/layouts.js. Each part keeps its
+   own markup; these rules only rearrange it for the layout picked.
+=============================================================== */
+
+/* a built-in section whose part was removed by its own script (Register's
+   steps after paying) leaves nothing behind */
+#page-main > section:not(:has(*)) { display: none; }
+.sec-block:has(.blk-slot:empty) { display: none; }
+
+/* parts were built to sit on the page background: let them sit on the section's colour */
+.blk-slot > [data-block] { margin: 0; }
+.sec[data-tone="ivy"] .blk-slot .panel { background: rgba(0,0,0,.22); }
+
+/* ---- Schedule: filters down the left ---- */
+@media (min-width: 900px) {
+  .blk-l-filters-side [data-block="schedule"] { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; align-items: start; }
+  .blk-l-filters-side .sched-filters { flex-direction: column; align-items: stretch; margin-bottom: 0; position: sticky; top: 1rem; }
+  .blk-l-filters-side .sched-filters .field { width: 100% !important; }
+}
+
+/* ---- Register: where the fees sit ---- */
+@media (min-width: 1024px) {
+  .blk-l-fees-left .reg-layout { grid-template-columns: 1fr 1.4fr !important; }
+  .blk-l-fees-left .reg-layout > aside { order: -1; }
+  .blk-l-fees-below .reg-layout { grid-template-columns: minmax(0, 1fr) !important; max-width: 52rem; }
+  .blk-l-fees-below .reg-layout > aside { position: static; }
+}
+.blk-register-form .reg-layout > aside .rule { margin-top: 0; }
+
+/* ---- Register: the three steps ---- */
+.blk-register-steps .reg-steps { max-width: 36rem; }
+@media (min-width: 760px) {
+  .blk-l-row .reg-steps { max-width: none; grid-template-columns: repeat(3, 1fr); }
+}
