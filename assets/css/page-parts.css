@@ -35,3 +35,14 @@
 @media (min-width: 760px) {
   .blk-l-row .reg-steps { max-width: none; grid-template-columns: repeat(3, 1fr); }
 }
+
+/* ---- Home: full-bleed parts bring their own spacing ---- */
+.sec-block:has(.blk-bare) { padding-block: 0; }
+.blk-bare .feature { margin-top: 0; }
+.sec-block:has([data-gallery]:empty) { display: none; }
+
+/* ---- Home: standings one under the other ---- */
+.blk-l-one #standings { grid-template-columns: minmax(0, 1fr) !important; }
+
+/* parts already carry their own headings and spacing: keep the gaps between them tighter */
+.sec-block { padding-block: clamp(2rem, 4vw, 3rem); }

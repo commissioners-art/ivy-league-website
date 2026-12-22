@@ -36,15 +36,39 @@
      (see page-parts.css). */
   const P = (name, blurb, layouts, extra = {}) => ({ name, blurb, layouts, ...extra });
   const SITE_PAGES = {
+    index: {
+      label: 'Home', file: 'index.html', purpose: 'The front page: photo, this week’s games, standings, photos and news.',
+      parts: {
+        hero: P('Big league photo', 'The home photo with the league’s line and buttons (words and photo are set in the fields below).', [['full', 'Full width']], { bare: true }),
+        matchups: P('This week’s matchups', 'This week’s games, with live scores.', [['full', 'Full width'], ['narrow', 'Narrower']]),
+        standings: P('Standings', 'The division tables.', [['two', 'Divisions side by side'], ['one', 'One under the other']]),
+        gallery: P('Photos', 'The home photos from the Photos tab. Hidden when there are none.', [['full', 'Full width']]),
+        news: P('News', 'The latest announcements.', [['full', 'Full width'], ['narrow', 'Narrower']]),
+        feature: P('Ivy Cup band', 'The Ivy Cup band (words and photo are set in the fields below).', [['full', 'Full width']], { bare: true })
+      },
+      starter: b => ['hero', 'matchups', 'standings', 'gallery', 'news', 'feature'].map(id => b(id, {}, { tone: 'charcoal' }))
+    },
+    teams: {
+      label: 'Teams', file: 'teams.html', purpose: 'Every team, and the roster of the one picked.',
+      parts: {
+        teams: P('Team cards', 'A card for each team; tap one to see its roster.', [['full', 'Full width']], { required: true }),
+        roster: P('Roster', 'The picked team’s roster and stats.', [['full', 'Full width'], ['narrow', 'Narrower']], { required: true })
+      },
+      starter: b => [
+        IS.make('h-banner', { title: 'Teams', kicker: 'Rosters fill in as registrations are confirmed' }, { tone: 'graphite' }),
+        b('teams', {}, { tone: 'charcoal' }),
+        b('roster', {}, { tone: 'charcoal' })
+      ]
+    },
     schedule: {
       label: 'Schedule', file: 'schedule.html', purpose: 'Every fixture and result, with filters.',
       parts: {
         schedule: P('Schedule and filters', 'The division, team and date filters with the list of games.',
           [['filters-top', 'Filters above the games'], ['filters-side', 'Filters down the left']], { required: true })
       },
-      starter: () => [
+      starter: b => [
         IS.make('h-banner', { title: 'Season schedule', kicker: 'Every fixture, result and puck drop' }, { tone: 'graphite' }),
-        block('schedule', {}, { tone: 'charcoal' })
+        b('schedule', {}, { tone: 'charcoal' })
       ]
     },
     standings: {
@@ -53,10 +77,10 @@
         standings: P('Division tables', 'Wins, losses and points for every team, by division.', [['full', 'Full width'], ['narrow', 'Narrower']], { required: true }),
         leaders: P('Scoring leaders', 'Top scorers with division tabs.', [['full', 'Heading above'], ['beside', 'Heading beside the table']])
       },
-      starter: () => [
+      starter: b => [
         IS.make('h-banner', { title: 'Standings & leaders', kicker: 'Two points for a win, one for a tie' }, { tone: 'graphite' }),
-        block('standings', {}, { tone: 'charcoal' }),
-        block('leaders', { title: 'Scoring leaders' }, { tone: 'charcoal' })
+        b('standings', {}, { tone: 'charcoal' }),
+        b('leaders', { title: 'Scoring leaders' }, { tone: 'charcoal' })
       ]
     },
     live: {
@@ -65,10 +89,10 @@
         'live-board': P('Live games', 'Scoreboards for games in progress.', [['full', 'Full width']], { required: true }),
         'live-today': P('Rest of today', 'Today’s other games.', [['full', 'Heading above'], ['beside', 'Heading beside the list']])
       },
-      starter: () => [
+      starter: b => [
         IS.make('h-banner', { title: 'Live scoreboard', kicker: 'Updated from the scorer’s bench' }, { tone: 'graphite' }),
-        block('live-board', {}, { tone: 'charcoal' }),
-        block('live-today', { title: 'Rest of today' }, { tone: 'charcoal' })
+        b('live-board', {}, { tone: 'charcoal' }),
+        b('live-today', { title: 'Rest of today' }, { tone: 'charcoal' })
       ]
     },
     register: {
@@ -78,10 +102,10 @@
         'register-form': P('Form and payment', 'The sign-up form, payment choice and fees.',
           [['fees-right', 'Fees on the right'], ['fees-left', 'Fees on the left'], ['fees-below', 'Fees under the form']], { required: true })
       },
-      starter: () => [
+      starter: b => [
         IS.make('h-banner', { title: 'Player registration' }, { tone: 'graphite' }),
-        block('register-steps', {}, { tone: 'charcoal' }),
-        block('register-form', {}, { tone: 'charcoal' })
+        b('register-steps', {}, { tone: 'charcoal' }),
+        b('register-form', {}, { tone: 'charcoal' })
       ]
     },
     news: {
@@ -90,9 +114,9 @@
         article: P('The article', 'The announcement itself.', [['narrow', 'Reading width'], ['full', 'Full width']], { required: true }),
         'news-more': P('More from the league office', 'Links to other announcements.', [['narrow', 'Reading width'], ['beside', 'Heading beside the list']])
       },
-      starter: () => [
-        block('article', {}, { tone: 'charcoal' }),
-        block('news-more', { title: 'More from the league office' }, { tone: 'charcoal' })
+      starter: b => [
+        b('article', {}, { tone: 'charcoal' }),
+        b('news-more', { title: 'More from the league office' }, { tone: 'charcoal' })
       ]
     }
   };
@@ -101,12 +125,14 @@
   /* Register every part as a template "b-<part>" of type "block". */
   for (const [pageKey, pg] of Object.entries(SITE_PAGES)) {
     for (const [id, part] of Object.entries(pg.parts)) {
-      IS.TEMPLATES['b-' + id] = {
+      IS.TEMPLATES[tid(pageKey, id)] = {
         type: 'block', page: pageKey, part: id, name: part.name, blurb: part.blurb, required: !!part.required,
-        tones: BLOCK_TONES, layouts: part.layouts,
-        slots: [{ key: 'kicker', label: 'Small line above', kind: 'text' }, { key: 'title', label: 'Heading (optional)', kind: 'text' },
+        tones: part.bare ? ['charcoal'] : BLOCK_TONES, layouts: part.layouts, bare: !!part.bare,
+        slots: part.bare ? [] : [{ key: 'kicker', label: 'Small line above', kind: 'text' }, { key: 'title', label: 'Heading (optional)', kind: 'text' },
                 { key: 'body', label: 'Intro (optional)', kind: 'longtext' }],
         render: s => {
+          // full-bleed parts (Home's photo and Ivy Cup band) bring their own words and spacing
+          if (part.bare) return `<div class="blk blk-${id} blk-bare"><div class="blk-slot" data-block-slot="${id}"></div></div>`;
           const head = (s.slots.kicker ? `<p class="sec-kicker" data-slot="kicker">${esc(s.slots.kicker)}</p>` : '') +
             (s.slots.title ? `<h2 class="sec-title display" data-slot="title">${esc(s.slots.title)}</h2>` : '') +
             (s.slots.body ? `<div class="sec-body" data-slot="body">${paras(s.slots.body)}</div>` : '');
@@ -118,10 +144,15 @@
       };
     }
   }
-  function block(part, slots = {}, opts = {}) { return IS.make('b-' + part, slots, opts); }
+  /* Template id of a page part. Page-specific, as two pages can both have
+     e.g. a "standings" part. */
+  function tid(pageKey, part) { return `b-${pageKey}-${part}`; }
+  /* For a page's starter layout: b('schedule', slots, opts) */
+  const blockFor = pageKey => (part, slots = {}, opts = {}) => IS.make(tid(pageKey, part), slots, opts);
 
   IS.SITE_PAGES = SITE_PAGES;
-  IS.block = block;
+  IS.partTemplate = tid;
+  IS.blockFor = blockFor;
 
   /* ================= on a public page ================= */
   const main = document.getElementById('page-main');
@@ -156,7 +187,7 @@
     document.documentElement.classList.add('has-layout');
     // Required parts the layout left out still show, at the end.
     for (const [id, part] of Object.entries(SITE_PAGES[key].parts)) {
-      if (part.required && !main.querySelector(`[data-block-slot="${id}"]`)) main.insertAdjacentHTML('beforeend', IS.renderSection(block(id)));
+      if (part.required && !main.querySelector(`[data-block-slot="${id}"]`)) main.insertAdjacentHTML('beforeend', IS.renderSection(blockFor(key)(id)));
     }
     main.querySelectorAll('[data-block-slot]').forEach(slot => {
       const n = parts[slot.dataset.blockSlot];

@@ -35,7 +35,7 @@
 .sec[data-tone="graphite"] + .sec[data-tone="graphite"] { border-top-color: var(--s-line); }
 
 .sec .display, html.hud .sec .display { color: var(--s-head); }
-.sec a:not(.sec-btn):not(.sec-card) { color: var(--s-head); text-decoration: underline; text-decoration-color: var(--s-accent); text-underline-offset: 3px; }
+.sec:not(.sec-block) a:not(.sec-btn):not(.sec-card) { color: var(--s-head); text-decoration: underline; text-decoration-color: var(--s-accent); text-underline-offset: 3px; }
 .sec-inner { position: relative; z-index: 1; }
 .sec-narrow { max-width: 46rem; }
 .sec-align-center { text-align: center; margin-inline: auto; }

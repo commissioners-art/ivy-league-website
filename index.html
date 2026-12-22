@@ -10,8 +10,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="assets/css/ivy.css?v=2026122205">
-<script src="assets/js/preload.js?v=2026122205"></script>
+<link rel="stylesheet" href="assets/css/ivy.css?v=2026122206">
+<link rel="stylesheet" href="assets/css/sections.css?v=2026122206">
+<link rel="stylesheet" href="assets/css/page-parts.css?v=2026122206">
+<script src="assets/js/preload.js?v=2026122206"></script>
 </head>
 <body>
 <header id="site-header"></header>
@@ -31,38 +33,45 @@
 </section>
 
 <!-- This week's matchups -->
-<section class="shell pt-16" data-block="matchups">
+<section class="shell pt-16">
+<div data-block="matchups">
   <div class="head-row">
     <div><h2 class="display">This week's matchups</h2><p class="sub" id="week-range"></p></div>
     <a href="schedule.html">Full schedule</a>
   </div>
   <div id="matchups" class="matchups"><p class="text-sm text-gray-500">Loading this week's games…</p></div>
+</div>
 </section>
 
 <!-- Standings -->
-<section class="shell pt-16" data-block="standings">
+<section class="shell pt-16">
+<div data-block="standings">
   <div class="head-row">
     <div><h2 class="display">Standings</h2></div>
     <a href="standings.html">All standings and stats</a>
   </div>
   <div id="standings" class="grid md:grid-cols-2 gap-x-12 gap-y-10 items-start"></div>
+</div>
 </section>
 
 <!-- Photos, managed from the league office Photos tab -->
-<section class="shell pt-16 hidden" id="gallery-section" data-block="gallery">
+<section class="shell pt-16 hidden" id="gallery-section">
+<div data-block="gallery">
   <div class="head-row"><div><h2 class="display">From the rink</h2></div></div>
   <div data-gallery="home" class="photo-wall"></div>
+</div>
 </section>
 
 <!-- News -->
-<section class="shell pt-16" data-block="news">
+<section class="shell pt-16">
+<div data-block="news">
   <div class="head-row">
     <div><h2 class="display">From the league office</h2></div>
     <a href="news.html">All news</a>
   </div>
   <div id="news" class="news-office"></div>
+</div>
 </section>
-</main>
 
 <!-- Ivy Cup band, editable in the league office -->
 <section class="feature" data-block="feature">
@@ -74,14 +83,17 @@
     <img data-cms-src="home.cup_image" alt="" class="hidden" onload="this.classList.remove('hidden')">
   </div>
 </section>
+</main>
 
 <footer id="site-footer"></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/js/config.js?v=2026122205"></script>
-<script src="assets/js/app.js?v=2026122205"></script>
-<script src="assets/js/league.js?v=2026122205"></script>
-<script src="assets/js/conrad.js?v=2026122205"></script>
+<script src="assets/js/config.js?v=2026122206"></script>
+<script src="assets/js/sections.js?v=2026122206"></script>
+<script src="assets/js/app.js?v=2026122206"></script>
+<script src="assets/js/layouts.js?v=2026122206"></script>
+<script src="assets/js/league.js?v=2026122206"></script>
+<script src="assets/js/conrad.js?v=2026122206"></script>
 <script>
 document.addEventListener('ivy:ready', async () => {
   const { fmtDate, fmtTime, esc, ordinal } = window.Ivy;

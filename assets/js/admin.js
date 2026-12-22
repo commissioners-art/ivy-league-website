@@ -1043,8 +1043,7 @@ async function pagesView() {
             <span class="chip ${l ? (l.published ? 'chip-ivy' : 'chip-brass') : 'chip-grey'}">${l ? (l.published ? 'Custom, live' : 'Custom, draft') : 'Built-in'}</span>
             <button class="btn btn-quiet !py-1.5 !px-3 !text-xs" data-layout-page="${k}">Edit layout</button>
           </div>`; }).join('')}
-      </div>
-      <p class="text-xs text-gray-500 mt-3">Home and Teams join this list once the redesign is in.</p>`}
+      </div>`}
     </div>
 
     <div class="grid lg:grid-cols-[1fr,1.1fr] gap-6 items-start">
@@ -1458,7 +1457,7 @@ async function layoutBuilder(pageKey) {
   if (error) { toast('Run supabase/page-layouts.sql in Supabase first.', false); return go('pages'); }
   return sectionBuilder({
     kind: 'site', pageKey, title: def.label, published: row ? row.published : false, saved: !!row,
-    sections: Array.isArray(row?.sections) && row.sections.length ? structuredClone(row.sections) : def.starter(),
+    sections: Array.isArray(row?.sections) && row.sections.length ? structuredClone(row.sections) : def.starter(IS.blockFor(pageKey)),
     link: def.file,
     previewSrc: `${def.file}?layout-preview=1`,
     show: (win, pg) => win.ivyShowLayout?.(pg.sections),
@@ -1546,7 +1545,7 @@ function sectionBuilder(cfg) {
 
   /* ---- the section list ---- */
   const TYPE_LABEL = { ...Object.fromEntries(IS.TYPES.map(([k, l]) => [k, l])), block: 'Page part' };
-  const partsLeft = () => isSite ? Object.keys(IS.SITE_PAGES[cfg.pageKey].parts).filter(id => !page.sections.some(s => s.template === 'b-' + id)) : [];
+  const partsLeft = () => isSite ? Object.keys(IS.SITE_PAGES[cfg.pageKey].parts).filter(id => !page.sections.some(s => s.template === IS.partTemplate(cfg.pageKey, id))) : [];
 
   function slotField(sec, f, path, value) {
     const id = `pb-${sec.id}-${path.replace(/\W/g, '_')}`;
@@ -1583,6 +1582,7 @@ function sectionBuilder(cfg) {
         ${t.layouts.length > 1 ? `<p class="pb-h">Layout</p>
         <div class="pb-seg">${t.layouts.map(([lid, l]) => `<button type="button" data-layout="${lid}" class="${lid === sec.layout ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>` : ''}
 
+        <div ${t.bare ? 'hidden' : ''}>
         <p class="pb-h">Section colour</p>
         <div class="pb-swatches">
           ${t.tones.map(k => `<button type="button" data-tone="${k}" class="pb-swatch ${k === sec.tone ? 'on' : ''}" title="${esc(IS.TONES[k].label)}">
@@ -1597,7 +1597,8 @@ function sectionBuilder(cfg) {
             <span>${esc(IS.ACCENTS[k].label)}</span></button>`).join('')}
         </div>
 
-        <p class="pb-h">${t.type === 'block' ? 'Heading' : 'Words and photos'}</p>
+        </div>
+        ${t.bare ? '' : `<p class="pb-h">${t.type === 'block' ? 'Heading' : 'Words and photos'}</p>`}
         <div class="grid gap-3">
           ${t.slots.map(f => f.kind === 'items' ? `
             <div>
@@ -1630,8 +1631,8 @@ function sectionBuilder(cfg) {
           <button type="button" class="text-xs underline" data-cancel-add>Cancel</button>
         </div>
         <div class="grid gap-2">
-          ${partsLeft().map(id => { const tt = IS.TEMPLATES['b-' + id]; return `
-            <button type="button" class="pb-design !flex-row items-center gap-3" data-add-template="b-${id}">
+          ${partsLeft().map(id => { const tt = IS.TEMPLATES[IS.partTemplate(cfg.pageKey, id)]; return `
+            <button type="button" class="pb-design !flex-row items-center gap-3" data-add-template="${IS.partTemplate(cfg.pageKey, id)}">
               <span class="flex-1"><span class="block">${esc(tt.name)}</span><small>${esc(tt.blurb)}</small></span></button>`; }).join('')}
         </div>
       </div>`;
