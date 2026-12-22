@@ -342,10 +342,10 @@ html.hud .pay-opt input { accent-color: var(--accent); }
 }
 
 /* ---- Section heading row: big title left, link right ----------- */
-.sec-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .5rem 1rem; margin-bottom: 1.5rem; }
-.sec-head h2 { font-size: clamp(2.4rem, 5.5vw, 4rem); }
-.sec-head .sub { margin-top: .45rem; font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--hud-muted, #5b6b62); }
-.sec-head a { font-weight: 600; font-size: .92rem; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--deep-green, var(--ivy)); }
+.head-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: .5rem 1rem; margin-bottom: 1.5rem; }
+.head-row h2 { font-size: clamp(2.4rem, 5.5vw, 4rem); }
+.head-row .sub { margin-top: .45rem; font-size: .78rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--hud-muted, #5b6b62); }
+.head-row a { font-weight: 600; font-size: .92rem; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--deep-green, var(--ivy)); }
 
 /* ---- Matchup bars (as on the league's Instagram) --------------- */
 .matchups { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem 2.25rem; }

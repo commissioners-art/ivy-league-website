@@ -81,7 +81,7 @@ document.addEventListener('ivy:ready', async () => {
     const list = (players || []).filter(p => p.team_id === t.id).sort((a, b) => (a.status === 'ap') - (b.status === 'ap'));
     const skaters = list.filter(p => p.status !== 'ap').length, aps = list.length - skaters;
     roster.innerHTML = `
-      <div class="sec-head">
+      <div class="head-row">
         <div><h2 class="display flex items-center gap-4">${badge(t)}${esc(t.name)}</h2>
           <p class="sub">${esc(t.division)} division · ${skaters} skaters${aps ? ` · ${aps} AP` : ''}${rec[t.id] ? ` · ${rec[t.id].pts} pts` : ''}</p></div>
         <a href="schedule.html">Team schedule</a>
