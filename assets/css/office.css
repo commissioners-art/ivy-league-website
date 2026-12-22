@@ -68,3 +68,50 @@ button.stat:hover { border-color: var(--ivy); }
 .clickrow { cursor: pointer; }
 .kv { display: grid; grid-template-columns: 9rem 1fr; gap: .45rem 1rem; font-size: .9rem; }
 .kv dt { color: #4A5C52; font-weight: 600; }
+
+/* ---- More pages: section builder ---------------------------- */
+.pb-grid { display: grid; gap: 1.5rem; align-items: start; }
+@media (min-width: 1100px) { .pb-grid { grid-template-columns: minmax(360px, 440px) minmax(0, 1fr); } }
+.pb-preview { position: sticky; top: 1rem; }
+.pb-frame-wrap { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #0d0f11; }
+.pb-frame-wrap iframe { display: block; width: 100%; height: 78vh; border: 0; margin: 0 auto; transition: width .2s ease; }
+.pb-frame-wrap.is-phone iframe { width: 390px; max-width: 100%; }
+
+.pb-sec { border: 1px solid var(--line); border-radius: 8px; background: var(--hud-panel, #fff); }
+.pb-sec.is-open { border-color: rgba(111,207,154,.35); }
+.pb-sec-head { display: flex; align-items: center; gap: .5rem; padding: .55rem .6rem .55rem .75rem; }
+.pb-sec-toggle { display: flex; align-items: center; gap: .55rem; flex: 1; min-width: 0; text-align: left; }
+.pb-dot { width: .8rem; height: .8rem; border-radius: 50%; flex: none; box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }
+.pb-type { font-size: .66rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--hud-muted, #4A5C52); flex: none; }
+.pb-icon { width: 1.7rem; height: 1.7rem; border-radius: 5px; font-size: .8rem; color: var(--hud-soft, #33463C); }
+.pb-icon:hover:not(:disabled) { background: var(--ice); }
+.pb-icon:disabled { opacity: .3; }
+.pb-body { padding: .25rem .9rem 1rem; border-top: 1px solid var(--line); }
+.pb-h { font-size: .74rem; font-weight: 700; letter-spacing: .04em; margin: 1rem 0 .5rem; color: var(--hud-soft, #33463C); }
+
+.pb-designs { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: .5rem; }
+.pb-designs-lg { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.pb-design { display: flex; flex-direction: column; gap: .3rem; padding: .45rem; border: 1px solid var(--line); border-radius: 6px; text-align: left; font-size: .75rem; font-weight: 600; color: var(--ink); }
+.pb-design small { font-weight: 400; font-size: .7rem; color: var(--hud-muted, #4A5C52); line-height: 1.35; }
+.pb-design:hover { border-color: rgba(111,207,154,.4); }
+.pb-design.on { border-color: var(--accent, var(--ivy)); box-shadow: inset 0 0 0 1px var(--accent, var(--ivy)); }
+.pb-wire { width: 100%; aspect-ratio: 5 / 3; border-radius: 3px; background: rgba(236,238,240,.05); color: var(--ink); }
+
+.pb-seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.pb-seg button { padding: .4rem .7rem; font-size: .75rem; font-weight: 600; color: var(--hud-soft, #33463C); }
+.pb-seg button + button { border-left: 1px solid var(--line); }
+.pb-seg button.on { background: rgba(111,207,154,.14); color: var(--accent, var(--ivy)); }
+
+.pb-swatches { display: flex; flex-wrap: wrap; gap: .4rem; }
+.pb-swatch { display: inline-flex; align-items: center; gap: .45rem; padding: .3rem .6rem .3rem .3rem; border: 1px solid var(--line); border-radius: 99px; font-size: .75rem; font-weight: 600; color: var(--ink); }
+.pb-swatch i { width: 1.4rem; height: 1.4rem; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); }
+.pb-swatch.on { border-color: var(--accent, var(--ivy)); box-shadow: inset 0 0 0 1px var(--accent, var(--ivy)); }
+
+.pb-img { display: flex; gap: .6rem; align-items: flex-start; }
+.pb-img img, .pb-img-empty { width: 4.5rem; height: 3.4rem; object-fit: cover; border-radius: 4px; flex: none; }
+.pb-img-empty { display: grid; place-items: center; font-size: .65rem; color: var(--hud-muted, #4A5C52); border: 1px dashed var(--line); }
+.pb-item { border: 1px solid var(--line); border-radius: 6px; padding: .6rem .7rem; background: rgba(0,0,0,.12); }
+
+.pb-starter { position: relative; display: flex; flex-direction: column; gap: .15rem; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.pb-starter input { position: absolute; opacity: 0; pointer-events: none; }
+.pb-starter:has(input:checked) { border-color: var(--accent, var(--ivy)); box-shadow: inset 0 0 0 1px var(--accent, var(--ivy)); }
