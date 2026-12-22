@@ -88,7 +88,7 @@ const NAV = [
   ['Money', [['pay', 'Payments', () => payView()]]],
   ['Website', [
     ['pages', 'Pages', () => pagesView()],
-    ['morepages', 'More pages', () => morePagesView()],
+    ['morepages', 'More pages', arg => morePagesView(arg)],
     ['photos', 'Photos', () => photosView()],
     ['news', 'News', () => newsView()]
   ]]
@@ -1298,76 +1298,416 @@ async function photosView() {
   });
 }
 
-/* ================= 5c. More Pages (custom one-off pages) ======== */
-async function morePagesView() {
-  const { data: pages } = await sb.from('custom_pages').select('*').order('sort');
+/* ================= 5c. More pages (section-by-section builder) ==
+   Each page is a stack of sections: a headline at the top, any
+   number of subsections, and a footer. Every section has a template
+   (its design), a layout, a section colour and a highlight colour
+   from a matched set, and its own words and photos. The section
+   library lives in assets/js/sections.js, the look in sections.css.
+   Pages are stored in custom_pages.sections (see page-sections.sql).
+----------------------------------------------------------------*/
+async function morePagesView(arg) {
+  if (arg) return pageBuilder(arg);
+  const IS = window.IvySections;
+  const [{ data: pages }, probe] = await Promise.all([
+    sb.from('custom_pages').select('*').order('sort').order('title'),
+    sb.from('custom_pages').select('sections').limit(1)
+  ]);
+  const needsSql = !!probe.error;
 
   mount(`
-    <h2 class="display text-2xl mb-1">More Pages</h2>
-    <p class="text-sm text-gray-600 mb-5 max-w-2xl">Build a standalone page for a one-off event — a golf tournament, a sponsor page,
-      a rules page — styled like the rest of the site. Each one gets its own link: <code>page.html?slug=your-slug</code>.
-      Share that link directly, or add a button to it somewhere on the site yourself.</p>
+    <h2 class="display text-2xl mb-1">More pages</h2>
+    <p class="text-sm text-gray-600 mb-5 max-w-2xl">Build a standalone page for an event, sponsors or league info. Each page is a stack of
+      sections: a headline at the top, subsections in the middle and a footer. Pick a design for each one, then change its photos,
+      words, layout and colours. Each page gets its own link: <code>page.html?slug=your-slug</code>.</p>
+
+    ${needsSql ? `<div class="panel p-4 mb-6 max-w-3xl" style="border-color:rgba(231,200,136,.45)">
+      <p class="text-sm"><b>One-time setup needed.</b> Run <code>supabase/page-sections.sql</code> in the Supabase SQL editor
+      so pages can save their sections.</p></div>` : ''}
 
     <div class="panel p-5 mb-6 max-w-3xl">
       <div class="rule mb-3">Create a page</div>
       <div class="grid md:grid-cols-2 gap-3">
-        <input id="np-title" class="field" placeholder="Title — e.g. Summer Golf Tournament">
-        <input id="np-slug" class="field" placeholder="Slug — e.g. golf-2026 (letters, numbers, dashes)">
+        <input id="np-title" class="field" placeholder="Title, e.g. Summer Golf Tournament">
+        <input id="np-slug" class="field" placeholder="Link name, e.g. golf-2026">
       </div>
-      <button id="np-create" class="btn btn-primary mt-3">Create page</button>
+      <p class="label mt-4">Start from</p>
+      <div class="grid sm:grid-cols-4 gap-2" id="np-starters">
+        ${Object.entries(IS.STARTERS).map(([k, st], i) => `
+          <label class="pb-starter"><input type="radio" name="np-starter" value="${k}" ${i === 0 ? 'checked' : ''}>
+            <span class="font-semibold text-sm">${esc(st.name)}</span><span class="text-xs text-gray-500">${esc(st.blurb)}</span></label>`).join('')}
+      </div>
+      <button id="np-create" class="btn btn-primary mt-4" ${needsSql ? 'disabled' : ''}>Create page</button>
     </div>
 
-    <div class="grid gap-3 max-w-3xl">
+    <div class="grid gap-2 max-w-3xl">
       ${(pages || []).map(p => `
-        <div class="panel p-4 grid gap-3" data-page="${p.id}">
-          <div class="flex items-center justify-between gap-3">
-            <input class="field !text-base font-semibold flex-1" data-pgf="title" value="${esc(p.title)}">
-            <a href="page.html?slug=${esc(p.slug)}" target="_blank" class="text-xs underline shrink-0">page.html?slug=${esc(p.slug)}</a>
+        <div class="panel p-4 flex flex-wrap items-center gap-3" data-page="${p.id}">
+          <div class="flex-1 min-w-0">
+            <p class="font-semibold truncate">${esc(p.title)}</p>
+            <a href="page.html?slug=${esc(p.slug)}" target="_blank" rel="noopener" class="text-xs underline">page.html?slug=${esc(p.slug)}</a>
           </div>
-          <input class="field !text-sm" data-pgf="kicker" placeholder="Kicker line above the title (optional)" value="${esc(p.kicker ?? '')}">
-          <textarea class="field !text-sm" rows="5" data-pgf="body" placeholder="Page content — leave a blank line between paragraphs">${esc(p.body ?? '')}</textarea>
-          <input class="field !text-sm" data-pgf="image_url" placeholder="Image URL (optional)" value="${esc(p.image_url ?? '')}">
-          <div class="flex items-center justify-between">
-            <label class="text-xs flex items-center gap-1"><input type="checkbox" data-pgf="published" ${p.published ? 'checked' : ''}> Published</label>
-            <div class="flex gap-3">
-              <button data-savepage="${p.id}" class="btn btn-quiet !py-1.5 !px-3 !text-xs">Save</button>
-              <button data-delpage="${p.id}" class="text-xs text-red-700 hover:underline">Delete</button>
-            </div>
-          </div>
-        </div>`).join('') || '<p class="text-sm text-gray-500">No custom pages yet.</p>'}
+          <span class="chip ${p.published ? 'chip-ivy' : 'chip-grey'}">${p.published ? 'Published' : 'Draft'}</span>
+          <span class="text-xs text-gray-500">${Array.isArray(p.sections) ? p.sections.length + ' sections' : ''}</span>
+          <button data-editpage="${p.id}" class="btn btn-quiet !py-1.5 !px-3 !text-xs" ${needsSql ? 'disabled' : ''}>Edit page</button>
+          <button data-delpage="${p.id}" class="text-xs text-red-700 hover:underline">Delete</button>
+        </div>`).join('') || '<p class="text-sm text-gray-500">No pages yet. Create one above.</p>'}
     </div>`);
 
+  const titleEl = document.getElementById('np-title'), slugEl = document.getElementById('np-slug');
+  const slugify = s => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  titleEl.addEventListener('input', () => { if (!slugEl.dataset.touched) slugEl.value = slugify(titleEl.value); });
+  slugEl.addEventListener('input', () => { slugEl.dataset.touched = '1'; });
+
   document.getElementById('np-create').onclick = async () => {
-    const title = document.getElementById('np-title').value.trim();
-    const slug = document.getElementById('np-slug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-');
-    if (!title || !slug) return toast('Give it a title and a slug.', false);
-    const { error } = await sb.from('custom_pages').insert({ title, slug, published: false });
-    if (error) return toast(error.message.includes('duplicate') ? 'That slug is already used.' : 'Could not create the page.', false);
-    toast('Page created — fill it in below, then mark it Published.');
-    morePagesView();
+    const title = titleEl.value.trim();
+    const slug = slugify(slugEl.value || title);
+    if (!title || !slug) return toast('Give it a title and a link name.', false);
+    const starter = document.querySelector('[name="np-starter"]:checked').value;
+    const { data, error } = await sb.from('custom_pages')
+      .insert({ title, slug, published: false, sections: IS.STARTERS[starter].build(title) }).select('id').single();
+    if (error) return toast(/duplicate|unique/i.test(error.message) ? 'That link name is already used.' : 'Could not create the page.', false);
+    go('morepages', data.id);
   };
 
   document.getElementById('view').addEventListener('click', async e => {
-    const save = e.target.closest('[data-savepage]');
-    if (save) {
-      const row = save.closest('[data-page]');
-      const field = f => row.querySelector(`[data-pgf="${f}"]`);
-      const { error } = await sb.from('custom_pages').update({
-        title: field('title').value.trim(),
-        kicker: field('kicker').value || null,
-        body: field('body').value,
-        image_url: field('image_url').value || null,
-        published: field('published').checked,
-        updated_at: new Date().toISOString()
-      }).eq('id', save.dataset.savepage);
-      toast(error ? 'Could not save.' : 'Saved.', !error);
-      return;
-    }
+    const ed = e.target.closest('[data-editpage]');
+    if (ed) return go('morepages', ed.dataset.editpage);
     const b = e.target.closest('[data-delpage]'); if (!b) return;
-    if (!confirm('Delete this page? The link will stop working.')) return;
+    if (!confirm('Delete this page? Its link will stop working.')) return;
     await sb.from('custom_pages').delete().eq('id', b.dataset.delpage);
     morePagesView();
   });
+}
+
+/* Tiny wireframe of a template, for the design picker. */
+function pbWire(id) {
+  const R = (x, y, w, h, o = .55) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="1.5" fill="currentColor" opacity="${o}"/>`;
+  const T = (x, y, w) => R(x, y, w, 5, .9) + R(x, y + 9, w * .8, 2.5, .4) + R(x, y + 14, w * .65, 2.5, .4);
+  const shapes = {
+    'h-photo': R(0, 0, 120, 72, .22) + T(10, 38, 60) + R(10, 58, 22, 6, .8),
+    'h-split': T(8, 22, 48) + R(8, 46, 20, 6, .8) + R(66, 10, 46, 52, .3),
+    'h-plain': R(30, 18, 60, 7, .9) + R(36, 32, 48, 3, .4) + R(40, 39, 40, 3, .4) + R(49, 50, 22, 6, .8),
+    'h-banner': R(0, 24, 120, 24, .12) + R(10, 31, 56, 7, .9),
+    's-text': T(25, 12, 70) + R(25, 34, 70, 2.5, .4) + R(25, 40, 66, 2.5, .4) + R(25, 46, 60, 2.5, .4),
+    's-text-photo': T(8, 20, 50) + R(8, 42, 46, 2.5, .4) + R(66, 12, 46, 48, .3),
+    's-cards': R(8, 8, 40, 5, .9) + [8, 44, 80].map(x => R(x, 20, 32, 44, .25)).join(''),
+    's-stats': [10, 48, 86].map(x => R(x, 24, 22, 12, .9) + R(x, 40, 18, 3, .4)).join(''),
+    's-photos': [[8, 8, 32, 26], [44, 8, 32, 40], [80, 8, 32, 22], [8, 38, 32, 26], [44, 52, 32, 12], [80, 34, 32, 30]].map(a => R(...a, .3)).join(''),
+    's-list': R(10, 10, 40, 5, .9) + [24, 34, 44, 54].map(y => R(10, y, 22, 3, .8) + R(40, y, 60, 3, .4) + R(10, y + 6, 100, .8, .25)).join(''),
+    's-quote': R(20, 22, 80, 5, .7) + R(28, 32, 64, 5, .7) + R(48, 46, 24, 3, .5),
+    's-cta': R(0, 14, 120, 44, .14) + R(10, 26, 54, 6, .9) + R(10, 37, 40, 3, .4) + R(86, 30, 24, 8, .8),
+    'f-simple': R(0, 44, 120, 28, .12) + R(10, 54, 40, 3, .5) + R(70, 54, 40, 3, .6),
+    'f-columns': R(0, 22, 120, 50, .12) + R(10, 32, 10, 10, .6) + R(10, 46, 26, 3, .4) + [48, 84].map(x => R(x, 32, 24, 3, .8) + R(x, 40, 18, 2.5, .4) + R(x, 46, 20, 2.5, .4)).join(''),
+    'f-cta': R(0, 10, 120, 62, .12) + R(10, 20, 64, 7, .9) + R(10, 33, 22, 6, .8) + R(10, 52, 100, .8, .3) + R(10, 58, 50, 3, .4),
+    'f-sponsors': R(0, 18, 120, 54, .12) + R(10, 26, 40, 3, .6) + [10, 36, 62, 88].map(x => R(x, 36, 20, 10, .45)).join('') + R(10, 58, 50, 3, .4)
+  };
+  return `<svg viewBox="0 0 120 72" class="pb-wire" aria-hidden="true">${shapes[id] || ''}</svg>`;
+}
+
+async function pageBuilder(id) {
+  const IS = window.IvySections;
+  const { data: p, error } = await sb.from('custom_pages').select('*').eq('id', id).maybeSingle();
+  if (error || !p) { toast('Could not open that page.', false); return go('morepages'); }
+
+  const page = {
+    title: p.title, slug: p.slug, published: p.published,
+    sections: Array.isArray(p.sections) && p.sections.length ? structuredClone(p.sections) : IS.fromLegacy(p)
+  };
+  let open = page.sections[0]?.id || null;   // section being edited
+  let adding = null;                          // 'headline' | 'subsection' | 'footer' while picking a design
+  let dirty = false, device = 'desktop';
+
+  mount(`
+    <div class="flex flex-wrap items-center gap-3 mb-4">
+      <button id="pb-back" class="btn btn-quiet !py-1.5 !px-3 !text-xs">← All pages</button>
+      <input id="pb-title" class="field !text-lg font-semibold flex-1 min-w-[12rem]" value="${esc(page.title)}" aria-label="Page title">
+      <label class="text-sm flex items-center gap-2"><input type="checkbox" id="pb-pub" ${page.published ? 'checked' : ''}> Published</label>
+      <span id="pb-dirty" class="text-xs text-gray-500"></span>
+      <button id="pb-save" class="btn btn-primary !py-2">Save page</button>
+    </div>
+    <div class="pb-grid">
+      <div id="pb-side"></div>
+      <div class="pb-preview">
+        <div class="flex items-center justify-between mb-2">
+          <div class="rule !mb-0 flex-1">Preview <a href="page.html?slug=${esc(page.slug)}" target="_blank" rel="noopener" class="text-xs underline ml-2">page.html?slug=${esc(page.slug)}</a></div>
+          <div class="pb-seg" id="pb-device">
+            <button data-device="desktop" class="on">Desktop</button><button data-device="phone">Phone</button>
+          </div>
+        </div>
+        <div class="pb-frame-wrap"><iframe id="pb-frame" src="page.html?slug=${encodeURIComponent(page.slug)}&preview=1" title="Page preview"></iframe></div>
+        <p class="text-xs text-gray-500 mt-2">Click a section in the preview to edit it. Nothing is public until you save with Published ticked.</p>
+      </div>
+    </div>`);
+
+  const side = document.getElementById('pb-side');
+  const frame = document.getElementById('pb-frame');
+  const find = sid => page.sections.find(s => s.id === sid);
+  const markDirty = () => { dirty = true; document.getElementById('pb-dirty').textContent = 'Unsaved changes'; };
+
+  /* ---- preview ---- */
+  let previewTimer;
+  function preview(now) {
+    clearTimeout(previewTimer);
+    const run = () => {
+      try {
+        frame.contentWindow.ivyShowPage?.({ title: page.title, sections: page.sections });
+        hookPreview();
+      } catch (e) { /* frame still loading */ }
+    };
+    now ? run() : (previewTimer = setTimeout(run, 250));
+  }
+  function scrollPreviewTo(sid) {
+    try { frame.contentDocument.querySelector(`[data-section="${CSS.escape(sid)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) {}
+  }
+  function hookPreview() {
+    const doc = frame.contentDocument; if (!doc || doc.pbHooked) return;
+    doc.pbHooked = true;
+    doc.addEventListener('click', e => {
+      const sec = e.target.closest('[data-section]');
+      if (e.target.closest('a')) { e.preventDefault(); e.stopPropagation(); }   // stay on the preview
+      if (!sec) return;
+      open = sec.dataset.section; adding = null; drawSide();
+      side.querySelector(`[data-sec="${CSS.escape(open)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, true);
+  }
+  frame.addEventListener('load', () => preview(true));
+  document.getElementById('pb-device').addEventListener('click', e => {
+    const b = e.target.closest('[data-device]'); if (!b) return;
+    device = b.dataset.device;
+    document.querySelectorAll('#pb-device button').forEach(x => x.classList.toggle('on', x === b));
+    frame.parentElement.classList.toggle('is-phone', device === 'phone');
+  });
+
+  /* ---- the section list ---- */
+  const TYPE_LABEL = Object.fromEntries(IS.TYPES.map(([k, l]) => [k, l]));
+
+  function slotField(sec, f, path, value) {
+    const id = `pb-${sec.id}-${path.replace(/\W/g, '_')}`;
+    const attr = `id="${id}" data-path="${esc(path)}"`;
+    const hint = f.hint ? `<span class="text-[11px] text-gray-500 font-normal ml-1">${esc(f.hint)}</span>` : '';
+    if (f.kind === 'longtext') return `<div><label class="label" for="${id}">${esc(f.label)}${hint}</label><textarea ${attr} rows="4" class="field !text-sm">${esc(value ?? '')}</textarea></div>`;
+    if (f.kind === 'image') return `
+      <div><label class="label" for="${id}">${esc(f.label)}</label>
+        <div class="pb-img">
+          ${value ? `<img src="${esc(value)}" alt="">` : '<span class="pb-img-empty">No photo</span>'}
+          <div class="flex-1 grid gap-2">
+            <input ${attr} class="field !text-xs" placeholder="Photo link" value="${esc(value ?? '')}">
+            <div class="flex gap-2"><button type="button" class="btn btn-quiet !py-1 !px-2 !text-xs" data-upload="${esc(path)}">Upload photo</button>
+            ${value ? `<button type="button" class="text-xs text-red-700 hover:underline" data-clear="${esc(path)}">Remove</button>` : ''}</div>
+          </div>
+        </div></div>`;
+    return `<div><label class="label" for="${id}">${esc(f.label)}${hint}</label><input ${attr} class="field !text-sm" value="${esc(value ?? '')}"></div>`;
+  }
+
+  function sectionEditor(sec) {
+    const t = IS.TEMPLATES[sec.template];
+    const light = IS.isLight(sec.tone);
+    const itemsList = sec.slots.items || [];
+    return `
+      <div class="pb-body">
+        <p class="pb-h">Design</p>
+        <div class="pb-designs">
+          ${IS.templatesOf(t.type).map(([tid, tt]) => `
+            <button type="button" class="pb-design ${tid === sec.template ? 'on' : ''}" data-template="${tid}" title="${esc(tt.blurb)}">
+              ${pbWire(tid)}<span>${esc(tt.name)}</span></button>`).join('')}
+        </div>
+
+        ${t.layouts.length > 1 ? `<p class="pb-h">Layout</p>
+        <div class="pb-seg">${t.layouts.map(([lid, l]) => `<button type="button" data-layout="${lid}" class="${lid === sec.layout ? 'on' : ''}">${esc(l)}</button>`).join('')}</div>` : ''}
+
+        <p class="pb-h">Section colour</p>
+        <div class="pb-swatches">
+          ${t.tones.map(k => `<button type="button" data-tone="${k}" class="pb-swatch ${k === sec.tone ? 'on' : ''}" title="${esc(IS.TONES[k].label)}">
+            <i style="background:${IS.TONES[k].swatch}"></i><span>${esc(IS.TONES[k].label)}</span></button>`).join('')}
+        </div>
+        ${sec.tone === 'photo' && !sec.slots.image ? '<p class="text-xs mt-1" style="color:#E7C888">Add a photo below, or this section shows as Charcoal.</p>' : ''}
+
+        <p class="pb-h">Highlight colour <span class="font-normal text-gray-500">small line above headings, numbers, buttons</span></p>
+        <div class="pb-swatches">
+          ${IS.TONES[sec.tone].accents.map(k => `<button type="button" data-accent="${k}" class="pb-swatch ${k === sec.accent ? 'on' : ''}">
+            <i style="background:radial-gradient(circle, ${IS.ACCENTS[k].swatch[light ? 'light' : 'dark']} 0 38%, ${IS.TONES[sec.tone].swatch.startsWith('#') ? IS.TONES[sec.tone].swatch : '#1a1d20'} 40%)"></i>
+            <span>${esc(IS.ACCENTS[k].label)}</span></button>`).join('')}
+        </div>
+
+        <p class="pb-h">Words and photos</p>
+        <div class="grid gap-3">
+          ${t.slots.map(f => f.kind === 'items' ? `
+            <div>
+              <p class="label">${esc(f.label)}</p>
+              <div class="grid gap-2">
+                ${itemsList.map((it, i) => `
+                  <div class="pb-item">
+                    <div class="flex items-center justify-between mb-2">
+                      <span class="text-xs font-semibold text-gray-500">${esc(t.itemLabel[0].toUpperCase() + t.itemLabel.slice(1))} ${i + 1}</span>
+                      <span class="flex gap-1">
+                        <button type="button" class="pb-icon" data-item-move="${i}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
+                        <button type="button" class="pb-icon" data-item-move="${i}:1" ${i === itemsList.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
+                        <button type="button" class="pb-icon" data-item-del="${i}" aria-label="Remove">✕</button>
+                      </span>
+                    </div>
+                    <div class="grid gap-2">${t.itemFields.map(itf => slotField(sec, itf, `items.${i}.${itf.key}`, it[itf.key])).join('')}</div>
+                  </div>`).join('')}
+              </div>
+              <button type="button" class="btn btn-quiet !py-1.5 !px-3 !text-xs mt-2" data-item-add>+ Add ${esc(t.itemLabel)}</button>
+            </div>` : slotField(sec, f, f.key, sec.slots[f.key])).join('')}
+        </div>
+      </div>`;
+  }
+
+  function addPicker(type) {
+    return `
+      <div class="panel p-4 pb-adding">
+        <div class="flex items-center justify-between mb-3">
+          <p class="font-semibold text-sm">Pick a ${esc(TYPE_LABEL[type].toLowerCase())} design</p>
+          <button type="button" class="text-xs underline" data-cancel-add>Cancel</button>
+        </div>
+        <div class="pb-designs pb-designs-lg">
+          ${IS.templatesOf(type).map(([tid, tt]) => `
+            <button type="button" class="pb-design" data-add-template="${tid}">${pbWire(tid)}<span>${esc(tt.name)}</span><small>${esc(tt.blurb)}</small></button>`).join('')}
+        </div>
+      </div>`;
+  }
+
+  function drawSide() {
+    const hasFooter = page.sections.some(s => s.type === 'footer');
+    side.innerHTML = `
+      <div class="grid gap-2">
+        ${page.sections.map((sec, i) => {
+          const t = IS.TEMPLATES[sec.template] || { name: sec.template, type: sec.type };
+          const label = sec.slots?.title || sec.slots?.kicker || (sec.slots?.body || '').slice(0, 40) || '';
+          return `
+          <div class="pb-sec ${sec.id === open ? 'is-open' : ''}" data-sec="${esc(sec.id)}">
+            <div class="pb-sec-head">
+              <button type="button" class="pb-sec-toggle" data-toggle="${esc(sec.id)}" aria-expanded="${sec.id === open}">
+                <i class="pb-dot" style="background:${IS.TONES[sec.tone]?.swatch || '#333'}"></i>
+                <span class="pb-type">${esc(TYPE_LABEL[t.type] || '')}</span>
+                <span class="font-semibold text-sm whitespace-nowrap">${esc(t.name)}</span>
+                <span class="text-xs text-gray-500 truncate">${esc(label)}</span>
+              </button>
+              <span class="flex gap-1 shrink-0">
+                <button type="button" class="pb-icon" data-move="${i}:-1" ${i === 0 ? 'disabled' : ''} aria-label="Move up">↑</button>
+                <button type="button" class="pb-icon" data-move="${i}:1" ${i === page.sections.length - 1 ? 'disabled' : ''} aria-label="Move down">↓</button>
+                <button type="button" class="pb-icon" data-dup="${i}" aria-label="Duplicate" title="Duplicate">⧉</button>
+                <button type="button" class="pb-icon" data-del="${i}" aria-label="Delete section" title="Delete">✕</button>
+              </span>
+            </div>
+            ${sec.id === open && IS.TEMPLATES[sec.template] ? sectionEditor(sec) : ''}
+          </div>`;
+        }).join('') || '<p class="text-sm text-gray-500">No sections yet. Add a headline to start.</p>'}
+      </div>
+      ${adding ? addPicker(adding) : `
+      <div class="flex flex-wrap gap-2 mt-4">
+        <button type="button" class="btn btn-quiet !py-2 !px-3 !text-xs" data-add="headline">+ Headline</button>
+        <button type="button" class="btn btn-quiet !py-2 !px-3 !text-xs" data-add="subsection">+ Subsection</button>
+        <button type="button" class="btn btn-quiet !py-2 !px-3 !text-xs" data-add="footer" ${hasFooter ? 'disabled title="This page already has a footer"' : ''}>+ Footer</button>
+      </div>`}
+      <p class="text-xs text-gray-500 mt-3">Without a footer section, the page uses the site’s normal footer.</p>`;
+  }
+
+  function changed(redraw = true) {
+    markDirty();
+    if (redraw) drawSide();
+    preview(redraw);
+  }
+
+  /* typing: update the draft in place (no redraw, so the cursor stays put) */
+  side.addEventListener('input', e => {
+    const el = e.target.closest('[data-path]'); if (!el) return;
+    const sec = find(el.closest('[data-sec]')?.dataset.sec); if (!sec) return;
+    const parts = el.dataset.path.split('.');
+    if (parts[0] === 'items') sec.slots.items[+parts[1]][parts[2]] = el.value;
+    else sec.slots[parts[0]] = el.value;
+    changed(false);
+  });
+  /* a pasted photo link: show its thumbnail */
+  side.addEventListener('change', e => { if (e.target.closest('[data-path]') && /image/.test(e.target.dataset.path)) drawSide(); });
+
+  side.addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const secEl = b.closest('[data-sec]');
+    const sec = secEl && find(secEl.dataset.sec);
+    const d = b.dataset;
+    const swap = (arr, i, dir) => { const j = i + dir; if (j < 0 || j >= arr.length) return; [arr[i], arr[j]] = [arr[j], arr[i]]; };
+
+    if (d.toggle) { open = open === d.toggle ? null : d.toggle; adding = null; drawSide(); if (open) scrollPreviewTo(open); return; }
+    if (d.move) { const [i, dir] = d.move.split(':').map(Number); swap(page.sections, i, dir); return changed(); }
+    if (d.dup) {
+      const copy = structuredClone(page.sections[+d.dup]);
+      copy.id = Math.random().toString(36).slice(2, 10);
+      if (copy.type === 'footer') return toast('A page can only have one footer.', false);
+      page.sections.splice(+d.dup + 1, 0, copy); open = copy.id; return changed();
+    }
+    if (d.del) {
+      if (!confirm('Delete this section?')) return;
+      page.sections.splice(+d.del, 1); return changed();
+    }
+    if (d.add) { adding = d.add; drawSide(); return; }
+    if ('cancelAdd' in d) { adding = null; drawSide(); return; }
+    if (d.addTemplate) {
+      const sample = { headline: { title: page.title }, subsection: { title: 'New section' }, footer: {} }[adding];
+      const sec2 = IS.make(d.addTemplate, sample);
+      // headlines go after the existing headlines, footers last, subsections just above the footer
+      const lastHead = page.sections.reduce((m, s, i) => s.type === 'headline' ? i : m, -1);
+      const footIdx = page.sections.findIndex(s => s.type === 'footer');
+      const at = adding === 'headline' ? lastHead + 1 : adding === 'footer' || footIdx < 0 ? page.sections.length : footIdx;
+      page.sections.splice(at, 0, sec2);
+      open = sec2.id; adding = null; changed();
+      setTimeout(() => scrollPreviewTo(sec2.id), 300);
+      return;
+    }
+    if (!sec) return;
+    if (d.template) { Object.assign(sec, IS.retemplate(sec, d.template)); return changed(); }
+    if (d.layout) { sec.layout = d.layout; return changed(); }
+    if (d.tone) { sec.tone = d.tone; sec.accent = IS.accentFor(d.tone, sec.accent); return changed(); }
+    if (d.accent) { sec.accent = d.accent; return changed(); }
+    if ('itemAdd' in d) { (sec.slots.items ||= []).push({}); return changed(); }
+    if (d.itemDel) { sec.slots.items.splice(+d.itemDel, 1); return changed(); }
+    if (d.itemMove) { const [i, dir] = d.itemMove.split(':').map(Number); swap(sec.slots.items, i, dir); return changed(); }
+    if (d.clear) { setPath(sec, d.clear, ''); return changed(); }
+    if (d.upload) {
+      const input = document.createElement('input');
+      input.type = 'file'; input.accept = 'image/*';
+      input.onchange = async () => {
+        const file = input.files[0]; if (!file) return;
+        b.disabled = true; b.textContent = 'Uploading…';
+        const url = await uploadMedia(file);
+        b.disabled = false; b.textContent = 'Upload photo';
+        if (url) { setPath(sec, d.upload, url); changed(); }
+      };
+      input.click();
+    }
+  });
+
+  function setPath(sec, path, val) {
+    const parts = path.split('.');
+    if (parts[0] === 'items') sec.slots.items[+parts[1]][parts[2]] = val; else sec.slots[parts[0]] = val;
+  }
+
+  /* ---- top bar ---- */
+  document.getElementById('pb-title').addEventListener('input', e => { page.title = e.target.value; markDirty(); });
+  document.getElementById('pb-pub').addEventListener('change', e => { page.published = e.target.checked; markDirty(); });
+  document.getElementById('pb-back').onclick = () => {
+    if (dirty && !confirm('You have unsaved changes. Leave without saving?')) return;
+    window.onbeforeunload = null; go('morepages');
+  };
+  window.onbeforeunload = () => dirty ? true : undefined;
+  window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#/morepages/')) window.onbeforeunload = null; }, { once: true });
+
+  document.getElementById('pb-save').onclick = async () => {
+    if (!page.title.trim()) return toast('Give the page a title.', false);
+    const btn = document.getElementById('pb-save');
+    btn.disabled = true;
+    const { error: err } = await sb.from('custom_pages').update({
+      title: page.title.trim(), published: page.published, sections: page.sections, updated_at: new Date().toISOString()
+    }).eq('id', id);
+    btn.disabled = false;
+    if (err) return toast(/sections/.test(err.message) ? 'Run supabase/page-sections.sql in Supabase first.' : 'Could not save.', false);
+    dirty = false; document.getElementById('pb-dirty').textContent = page.published ? 'Saved and live' : 'Saved as draft';
+    toast(page.published ? 'Page saved. It’s live.' : 'Saved. Tick Published when it’s ready.');
+  };
+
+  drawSide();
 }
 
 /* ================= 6. Payment links ================= */
