@@ -383,14 +383,14 @@ span.badge { display: grid; place-items: center; background: var(--team, #2A2E33
 .open-table .rk { color: var(--hud-muted, #5b6b62); width: 1.4rem; }
 
 /* ---- News: one lead story and a short list ---------------------- */
-.office { display: grid; grid-template-columns: 1.35fr 1fr; gap: 3.5rem; border-top: 1px solid var(--line); padding-top: 1.8rem; }
-@media (max-width: 860px) { .office { grid-template-columns: 1fr; gap: 2rem; } }
-.office time { font-size: .76rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--hud-muted, #5b6b62); }
-.office .lead h3 { font-size: clamp(2.2rem, 4.2vw, 3.4rem); margin: .5rem 0 .9rem; }
-.office .lead img { width: 100%; aspect-ratio: 16/8; object-fit: cover; border-radius: 4px; margin-bottom: 1.2rem; }
-.office .small { padding-bottom: 1.3rem; margin-bottom: 1.3rem; border-bottom: 1px solid var(--line); }
-.office .small:last-child { border: 0; margin: 0; }
-.office .small h3 { font-size: 1.8rem; margin: .35rem 0 .4rem; }
+.news-office { display: grid; grid-template-columns: 1.35fr 1fr; gap: 3.5rem; border-top: 1px solid var(--line); padding-top: 1.8rem; }
+@media (max-width: 860px) { .news-office { grid-template-columns: 1fr; gap: 2rem; } }
+.news-office time { font-size: .76rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--hud-muted, #5b6b62); }
+.news-office .lead h3 { font-size: clamp(2.2rem, 4.2vw, 3.4rem); margin: .5rem 0 .9rem; }
+.news-office .lead img { width: 100%; aspect-ratio: 16/8; object-fit: cover; border-radius: 4px; margin-bottom: 1.2rem; }
+.news-office .small { padding-bottom: 1.3rem; margin-bottom: 1.3rem; border-bottom: 1px solid var(--line); }
+.news-office .small:last-child { border: 0; margin: 0; }
+.news-office .small h3 { font-size: 1.8rem; margin: .35rem 0 .4rem; }
 
 /* ---- Feature band (Ivy Cup) ------------------------------------- */
 .feature { margin-top: 5rem; border-top: 1px solid var(--line); background: #1B1E21; color: #ECEEF0; }

@@ -169,12 +169,12 @@ html.hud .cap {
 html.hud .crest-field h1.display { font-size: clamp(3rem, 8vw, 5.6rem); }
 
 /* Section markers become plain condensed headings, no tick or line */
-html.hud .rule {
+html.hud body:not(.office) .rule {
   font-stretch: 62%; font-weight: 800; text-transform: uppercase;
   font-size: clamp(1.6rem, 2.6vw, 2.1rem); line-height: 1; letter-spacing: .005em;
   color: #F6F7F8;
 }
-html.hud .rule::before, html.hud .rule::after { display: none; }
+html.hud body:not(.office) .rule::before, html.hud body:not(.office) .rule::after { display: none; }
 
 /* Header: active page underlined in deep green */
 html.hud #site-header nav a.bg-white\/15 { box-shadow: inset 0 -2px 0 var(--deep-green); }
