@@ -8,8 +8,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..125,400..900&family=Newsreader:opsz,wght@6..72,300;6..72,400&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="assets/css/ivy.css?v=2026111501">
-<script src="assets/js/preload.js?v=2026111501"></script>
+<link rel="stylesheet" href="assets/css/ivy.css?v=2026122201">
+<script src="assets/js/preload.js?v=2026122201"></script>
 </head>
 <body>
 <header id="site-header"></header>
@@ -42,9 +42,9 @@
 <footer id="site-footer"></footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/js/config.js?v=2026111501"></script>
-<script src="assets/js/app.js?v=2026111501"></script>
-<script src="assets/js/conrad.js?v=2026111501"></script>
+<script src="assets/js/config.js?v=2026122201"></script>
+<script src="assets/js/app.js?v=2026122201"></script>
+<script src="assets/js/conrad.js?v=2026122201"></script>
 <script>
 document.addEventListener('ivy:ready', async () => {
   const { esc } = window.Ivy;
@@ -62,7 +62,7 @@ document.addEventListener('ivy:ready', async () => {
         <div class="rule mb-4">${esc(div)} division</div>
         <div class="panel overflow-x-auto">
           <table class="grid-table">
-            <thead><tr><th>Team</th><th class="text-right">GP</th><th class="text-right">W</th><th class="text-right">L</th>
+            <thead><tr><th class="w-[34%]">Team</th><th class="text-right">GP</th><th class="text-right">W</th><th class="text-right">L</th>
               <th class="text-right">OTL</th>${ties ? '<th class="text-right">T</th>' : ''}<th class="text-right">GF</th><th class="text-right">GA</th>
               <th class="text-right">Diff</th><th class="text-right">Pts</th></tr></thead>
             <tbody>${teams.map(t => `
@@ -72,7 +72,7 @@ document.addEventListener('ivy:ready', async () => {
                 <td class="text-right">${t.l}</td><td class="text-right">${t.otl ?? 0}</td>${ties ? `<td class="text-right">${t.t}</td>` : ''}
                 <td class="text-right">${t.gf}</td><td class="text-right">${t.ga}</td>
                 <td class="text-right">${t.gf - t.ga > 0 ? '+' : ''}${t.gf - t.ga}</td>
-                <td class="text-right font-bold" style="color:var(--ivy)">${t.pts}</td>
+                <td class="text-right font-bold">${t.pts}</td>
               </tr>`).join('')}</tbody>
           </table>
         </div>

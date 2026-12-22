@@ -128,6 +128,7 @@ body {
   color: #FFFFFF; background: var(--ivy);
   padding: .6rem .7rem; white-space: nowrap;
 }
+.grid-table thead th.text-right { text-align: right; }   /* numbers sit under their headings */
 .grid-table tbody td { padding: .62rem .7rem; border-bottom: 1px solid var(--line); }
 .grid-table tbody tr:nth-child(even) { background: #FBFCFB; }
 .grid-table tbody tr:hover { background: var(--ice); }
@@ -302,6 +303,23 @@ body {
   position: absolute; top: .75rem; right: 1rem; color: #fff; font-size: 2.25rem; line-height: 1;
   width: 2.75rem; height: 2.75rem;
 }
+
+/* ---- Lists of games ------------------------------------------
+   One panel, rows split by hairlines, instead of a stack of cards. */
+.game-list { display: block; }
+.game-list > * + * { border-top: 1px solid var(--line); }
+.game-row {
+  display: grid; grid-template-columns: 7.5rem 1fr auto; align-items: center; gap: 1.25rem;
+  padding: .95rem 1.25rem; transition: background-color .15s ease;
+}
+.game-row:hover { background: var(--ice); }
+@media (max-width: 639px) {
+  .game-row { grid-template-columns: 1fr; gap: .35rem; padding: .9rem 1rem; }
+  .game-row .game-meta { text-align: left; }
+}
+
+/* Team roster header: the team's own colour, as a band (classic) or a stripe (dark). */
+.team-head { background: var(--team, var(--ivy)); color: #fff; }
 
 /* Registration: payment option cards (radio inside) */
 .pay-opt { transition: border-color .15s, box-shadow .15s; }
