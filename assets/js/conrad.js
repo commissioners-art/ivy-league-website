@@ -95,7 +95,7 @@
     const wrap = document.getElementById('conrad-chips');
     const list = team ? [`When do the ${team} play next?`, ...SUGGESTIONS.slice(1)] : SUGGESTIONS;
     wrap.innerHTML = list.map(s =>
-      `<button class="hud-chip" data-q="${s}">${s}</button>`).join('');
+      `<button class="hud-chip" data-q="${window.Ivy.esc(s)}">${window.Ivy.esc(s)}</button>`).join('');
     wrap.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { wrap.innerHTML = ''; send(b.dataset.q); });
   }
 

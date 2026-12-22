@@ -60,8 +60,10 @@ Deno.serve(async req => {
     if (route === 'sync') return await sync(req);
     return json({ error: 'Unknown route' }, 404);
   } catch (err) {
+    // Log the details for the dashboard, but don't send database or
+    // Stripe internals back to whoever called.
     console.error(route, err);
-    return json({ error: (err as Error).message ?? 'Something went wrong' }, 500);
+    return json({ error: 'Something went wrong. Try again, or email the league.' }, 500);
   }
 });
 
