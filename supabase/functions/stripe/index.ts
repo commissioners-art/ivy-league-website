@@ -71,7 +71,7 @@ Deno.serve(async req => {
 // Checkout: save the registration, then send the player to Stripe
 // =================================================================
 const REG_FIELDS = ['first_name', 'last_name', 'email', 'phone', 'position', 'jersey_number', 'division',
-  'team_id', 'shirt_size', 'emergency_name', 'emergency_phone', 'notes'] as const;
+  'team_id', 'shirt_size', 'emergency_name', 'emergency_phone', 'date_of_birth', 'notes'] as const;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function checkout(req: Request) {
