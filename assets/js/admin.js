@@ -724,7 +724,7 @@ async function regsView() {
   });
 
   document.getElementById('export').onclick = () => {
-    const cols = ['created_at', 'first_name', 'last_name', 'email', 'phone', 'position', 'jersey_number', 'shirt_size', 'division', 'emergency_name', 'emergency_phone', 'payment_status', 'payment_type', 'plan_status', 'installments_paid', 'installments_total', 'amount_paid_cents', 'amount_total_cents', 'next_payment_at', 'status', 'notes'];
+    const cols = ['created_at', 'first_name', 'last_name', 'email', 'phone', 'date_of_birth', 'position', 'jersey_number', 'shirt_size', 'division', 'emergency_name', 'emergency_phone', 'payment_status', 'payment_type', 'plan_status', 'installments_paid', 'installments_total', 'amount_paid_cents', 'amount_total_cents', 'next_payment_at', 'status', 'notes'];
     const csv = [cols.join(',')].concat((regs || []).map(r =>
       cols.map(c => `"${String(r[c] ?? '').replace(/"/g, '""')}"`).join(','))).join('\n');
     const a = document.createElement('a');

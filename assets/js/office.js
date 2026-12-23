@@ -484,6 +484,7 @@ async function playerView(key) {
           <dl class="kv mb-4">
             <dt>Email</dt><dd><a class="underline" href="mailto:${esc(reg.email)}">${esc(reg.email)}</a></dd>
             <dt>Phone</dt><dd>${reg.phone ? `<a class="underline" href="tel:${esc(reg.phone)}">${esc(reg.phone)}</a>` : '—'}</dd>
+            <dt>Date of birth</dt><dd>${reg.date_of_birth ? esc(reg.date_of_birth) : '—'}</dd>
             <dt>Emergency</dt><dd>${esc(reg.emergency_name ?? '—')} ${reg.emergency_phone ? '· ' + esc(reg.emergency_phone) : ''}</dd>
             <dt>Division asked</dt><dd>${esc(reg.division ?? '—')}</dd>
             <dt>Shirt size</dt><dd>${esc(reg.shirt_size ?? '—')}</dd>

@@ -81,6 +81,7 @@ create table if not exists registrations (
   last_name       text not null,
   email           text not null,
   phone           text,
+  date_of_birth   date,
   position        text default 'Forward',
   jersey_number   int,
   division        text,
