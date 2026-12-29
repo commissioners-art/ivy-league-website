@@ -78,8 +78,7 @@ const NAV = [
     ['regs', 'Registrations', () => regsView()],
     ['teams', 'Teams & rosters', () => teamsView()],
     ['susp', 'Suspensions', () => suspView()],
-    ['comms', 'Email lists', () => commsView()],
-    ['chats', 'Team chats', arg => chatsView(arg)]
+    ['comms', 'Email lists', () => commsView()]
   ]],
   ['Game day', [
     ['score', 'Scorekeeping', () => scoreView()],

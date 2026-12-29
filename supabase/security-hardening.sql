@@ -1,7 +1,7 @@
 -- ===============================================================
 -- Security hardening — paste into the Supabase SQL editor and run.
 -- Safe to run more than once, and safe to run before or after the
--- other files (stripe.sql, ap.sql, team-portal.sql, overtime.sql).
+-- other files (stripe.sql, ap.sql, overtime.sql).
 -- Re-run it after running any of those for the first time.
 --
 -- What it fixes (from the 2026-12 security audit):
