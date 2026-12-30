@@ -198,6 +198,7 @@ language plpgsql security definer set search_path = public as $$
 declare r json;
 begin
   if p_team_id not in (select my_team_ids()) then raise exception 'You can only add APs to your own team.'; end if;
+  if not portal_can_moderate(p_team_id) then raise exception 'Only captains can add APs.'; end if;
   r := ap_checkin(p_first, p_last, p_team_id, p_number, p_position);
   -- Only attach contact details to an AP this call just created. If the
   -- name matched someone already on the team, adding an email and phone
@@ -313,6 +314,34 @@ create policy "team or staff read" on team_messages for select
 drop policy if exists "staff read removals" on message_removals;
 create policy "staff read removals" on message_removals for select using (is_staff());
 
+-- ---------- player app: captain's game sheet ------------------------
+-- Captains mark who is out for a game. No row = playing.
+create table if not exists game_lineups (
+  game_id    uuid not null references games on delete cascade,
+  player_id  uuid not null references players on delete cascade,
+  out        boolean not null default true,
+  updated_at timestamptz not null default now(),
+  primary key (game_id, player_id)
+);
+alter table game_lineups enable row level security;
+drop policy if exists "team or staff read lineups" on game_lineups;
+create policy "team or staff read lineups" on game_lineups for select using (
+  is_staff() or player_id in (select id from players where team_id in (select my_team_ids())));
+drop policy if exists "staff write lineups" on game_lineups;
+create policy "staff write lineups" on game_lineups for all using (is_staff()) with check (is_staff());
+
+create or replace function portal_set_out(p_game_id uuid, p_player_id uuid, p_out boolean) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_team uuid;
+begin
+  select team_id into v_team from players where id = p_player_id;
+  if v_team is null or not portal_can_moderate(v_team) then raise exception 'Only captains can change the lineup.'; end if;
+  if not exists (select 1 from games where id = p_game_id and v_team in (home_team_id, away_team_id)) then
+    raise exception 'That game isn''t one of your team''s.'; end if;
+  insert into game_lineups (game_id, player_id, out) values (p_game_id, p_player_id, p_out)
+  on conflict (game_id, player_id) do update set out = excluded.out, updated_at = now();
+end $$;
+
 -- ---------- grants ----------------------------------------------------
 do $$
 declare f text;
@@ -322,7 +351,7 @@ begin
     'portal_post(uuid, text)', 'portal_delete_message(uuid)', 'portal_pin_message(uuid, boolean)',
     'portal_can_moderate(uuid)', 'portal_profile(uuid)',
     'portal_update_profile(uuid, int, text, text, text)',
-    'portal_add_ap(uuid, text, text, int, text, text, text)', 'my_player_ids()', 'my_team_ids()']
+    'portal_add_ap(uuid, text, text, int, text, text, text)', 'portal_set_out(uuid, uuid, boolean)', 'my_player_ids()', 'my_team_ids()']
   loop
     execute format('revoke all on function %s from public, anon', f);
     execute format('grant execute on function %s to authenticated', f);

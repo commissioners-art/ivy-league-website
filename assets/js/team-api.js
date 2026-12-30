@@ -105,6 +105,28 @@
         }, 'Couldn’t add that AP.');
       },
 
+      /* ---------- league ---------- */
+      async standings() { return ok(await db.from('standings').select('*'), 'Couldn’t load the standings.') || []; },
+      async leaders() {
+        return ok(await db.from('player_stats').select('*').order('points', { ascending: false }).limit(200), 'Couldn’t load stats.') || [];
+      },
+
+      /* ---------- captain's game sheet ---------- */
+      async game(gameId) {
+        return ok(await db.from('games').select('*, home:home_team_id(name), away:away_team_id(name)').eq('id', gameId).single(),
+          'Couldn’t load that game.');
+      },
+      async events(gameId) {
+        return ok(await db.from('game_events').select('*').eq('game_id', gameId).order('period').order('created_at'), '') || [];
+      },
+      async lineup(gameId) {
+        const rows = ok(await db.from('game_lineups').select('player_id, out').eq('game_id', gameId), '') || [];
+        return new Set(rows.filter(r => r.out).map(r => r.player_id));   // ids marked out
+      },
+      setOut(gameId, playerId, out) {
+        return rpc('portal_set_out', { p_game_id: gameId, p_player_id: playerId, p_out: out }, 'Couldn’t change the lineup.');
+      },
+
       /* ---------- my profile ---------- */
       profile(playerId) { return rpc('portal_profile', { p_player_id: playerId }, 'Couldn’t load your profile.'); },
       saveProfile(playerId, { number, position, email, phone }) {

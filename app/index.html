@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141618">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ivy League">
+<link rel="apple-touch-icon" href="../assets/img/app/apple-touch-icon.png?v=2">
+<link rel="icon" href="../assets/img/app/icon-192.png?v=2">
+<title>Milton Ivy League</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css?v=2026123001">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="badge" id="badge" aria-hidden="true">IL</div>
+    <div class="top-text">
+      <p class="eyebrow">Milton Ivy League</p>
+      <h1 id="title">Loading…</h1>
+    </div>
+    <select id="switch" class="switch" aria-label="Switch team" hidden></select>
+  </header>
+
+  <main id="main">
+    <!-- sign in -->
+    <section id="signin" hidden>
+      <p class="lede">Sign in with the email and phone number you registered with. No password needed, and this phone stays signed in.</p>
+      <form id="signin-form" class="stack">
+        <label for="si-email">Email</label>
+        <input id="si-email" type="email" required autocomplete="email" inputmode="email">
+        <label for="si-phone">Phone number</label>
+        <input id="si-phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="905 555 1234">
+        <button class="btn">Sign in</button>
+        <p id="si-msg" class="err" role="alert" hidden></p>
+      </form>
+      <p class="muted">Not registered? <a href="../register.html">Register here</a>. Playing as an AP? Ask your captain to add you.</p>
+    </section>
+
+    <section data-pane="schedule" hidden>
+      <div id="next"></div>
+      <p class="eyebrow">Rest of the season</p>
+      <div id="games"></div>
+    </section>
+
+    <section data-pane="sheet" hidden>
+      <button class="back" id="sheet-back">‹ Back to schedule</button>
+      <div id="sheet"></div>
+    </section>
+
+    <section data-pane="chat" hidden>
+      <div id="pinned"></div>
+      <div id="msgs" class="msgs" aria-live="polite"></div>
+    </section>
+
+    <section data-pane="standings" hidden><div id="standings"></div></section>
+
+    <section data-pane="stats" hidden>
+      <div class="pills" role="group" aria-label="Sort leaders by">
+        <button data-stat="points" class="pill on">Points</button>
+        <button data-stat="goals" class="pill">Goals</button>
+        <button data-stat="assists" class="pill">Assists</button>
+      </div>
+      <div id="leaders"></div>
+    </section>
+  </main>
+
+  <form id="compose" class="compose" hidden>
+    <label for="msg-text" class="sr">Message</label>
+    <input id="msg-text" maxlength="2000" placeholder="Message the team" autocomplete="off">
+    <button class="send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+  </form>
+
+  <nav class="tabs" id="tabs" hidden aria-label="App">
+    <button data-tab="schedule" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM8 3v5M16 3v5M4 11h16"/></svg>Schedule</button>
+    <button data-tab="chat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>Team chat</button>
+    <button data-tab="standings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>Standings</button>
+    <button data-tab="stats"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l5-6 4 3 7-9"/></svg>Stats</button>
+  </nav>
+</div>
+<div id="toast" class="toast" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../assets/js/config.js?v=2026123001"></script>
+<script src="../assets/js/team-api.js?v=2026123001"></script>
+<script src="app.js?v=2026123001"></script>
+</body>
+</html>
